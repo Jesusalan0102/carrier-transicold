@@ -41,6 +41,7 @@ def _preparar(monkeypatch, estado, respaldo=True, sin_copia=0):
     monkeypatch.setattr(pm, "tiene_col", lambda *a: True)
     monkeypatch.setattr(pm, "tabla_existe", lambda *a: True)
     monkeypatch.setattr(pm, "evidencias_sin_respaldo", lambda *a: sin_copia)
+    monkeypatch.setattr(pm, "respaldar_lo_que_se_borra", lambda *a: {"ok": True, "archivo": "purga_test.zip"})
     return borrados
 
 
@@ -87,3 +88,37 @@ def test_fotos_sin_enlace_cuentan_como_respaldadas_si_el_respaldo_nocturno_las_v
     assert pm.evidencias_sin_respaldo(Cur(), date(2026, 10, 1)) == 1          # solo el video sin enlace
     monkeypatch.setattr(sv, "leer_estado", lambda k: {"ok": True, "completo": False, "ts": time.time()})
     assert pm.evidencias_sin_respaldo(Cur(), date(2026, 10, 1)) == 3          # video + fotos sin verificar
+
+
+def test_respaldar_antes_por_defecto_y_se_puede_cambiar_aparte(monkeypatch):
+    e = _Estado()
+    monkeypatch.setattr(sv, "leer_estado", e.leer)
+    monkeypatch.setattr(sv, "guardar_estado", e.guardar)
+    assert pm.estado()["respaldar_antes"] is True and pm.estado()["activa"] is False
+    pm.configurar(activa=True)
+    assert pm.estado()["activa"] and pm.estado()["respaldar_antes"] is True
+    pm.configurar(respaldar_antes=False)
+    assert pm.estado()["activa"] and pm.estado()["respaldar_antes"] is False
+
+
+def test_si_falla_el_respaldo_previo_no_borra(monkeypatch):
+    e = _Estado(**{pm.CLAVE_CONFIG: {"activa": True, "respaldar_antes": True}})
+    b = _preparar(monkeypatch, e)
+    monkeypatch.setattr(pm, "respaldar_lo_que_se_borra", lambda *a: {"ok": False, "error": "OneDrive caído"})
+    r = pm.ejecutar_si_toca()
+    assert r["ok"] is False and "respaldar" in r["motivo"] and not b
+
+
+def test_respaldar_antes_apagado_no_sube_nada(monkeypatch):
+    e = _Estado(**{pm.CLAVE_CONFIG: {"activa": True, "respaldar_antes": False}})
+    b = _preparar(monkeypatch, e)
+    monkeypatch.setattr(pm, "respaldar_lo_que_se_borra", lambda *a: (_ for _ in ()).throw(AssertionError("no debía respaldar")))
+    assert pm.ejecutar_si_toca()["ok"] and b
+
+
+def test_con_respaldo_previo_ok_borra_y_lo_registra(monkeypatch):
+    e = _Estado(**{pm.CLAVE_CONFIG: {"activa": True}})
+    b = _preparar(monkeypatch, e)
+    monkeypatch.setattr(pm, "respaldar_lo_que_se_borra", lambda *a: {"ok": True, "archivo": "purga_x.zip"})
+    r = pm.ejecutar_si_toca()
+    assert r["ok"] and r["respaldo"]["archivo"] == "purga_x.zip" and b

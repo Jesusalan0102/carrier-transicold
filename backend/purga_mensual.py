@@ -229,14 +229,96 @@ def estado() -> dict:
     import salud_evidencias as sv
     cfg = sv.leer_estado(CLAVE_CONFIG) or {}
     est = sv.leer_estado(CLAVE_ESTADO) or {}
-    return {"activa": bool(cfg.get("activa")), "corte_actual": str(corte_mensual()),
-            "ultima": {k: est.get(k) for k in ("corte", "ts", "borradas", "completo", "motivo", "ok") if k in est}}
+    return {"activa": bool(cfg.get("activa")),
+            "respaldar_antes": bool(cfg.get("respaldar_antes", True)),     # por defecto SÍ
+            "corte_actual": str(corte_mensual()),
+            "ultima": {k: est.get(k) for k in ("corte", "ts", "borradas", "completo", "motivo", "ok", "respaldo")
+                       if k in est}}
 
 
-def activar(activa: bool, usuario: str = "") -> dict:
+def configurar(activa=None, respaldar_antes=None, usuario: str = "") -> dict:
+    """Guarda las opciones (solo las que se pasan). Cada una es independiente de la otra."""
     import salud_evidencias as sv
-    sv.guardar_estado(CLAVE_CONFIG, {"activa": bool(activa), "por": usuario, "ts": time.time()})
+    cfg = dict(sv.leer_estado(CLAVE_CONFIG) or {})
+    cfg.pop("_actualizado", None)
+    if activa is not None:
+        cfg["activa"] = bool(activa)
+    if respaldar_antes is not None:
+        cfg["respaldar_antes"] = bool(respaldar_antes)
+    cfg.update({"por": usuario, "ts": time.time()})
+    sv.guardar_estado(CLAVE_CONFIG, cfg)
     return estado()
+
+
+# ───────────────── respaldo de LO QUE SE VA A BORRAR (independiente del nocturno) ─────────────────
+MAX_ZIP_MB = 200
+
+
+def respaldar_lo_que_se_borra(corte: date | None = None) -> dict:
+    """Sube a OneDrive/Respaldos/purga_<hoy>_corte-<corte>.zip un .jsonl por tabla con EXACTAMENTE las filas que
+    la limpieza va a borrar (sin contenido binario: las fotos/videos viven en sus carpetas de Evidencias de OneDrive).
+    No lo toca la retención de 14 días del respaldo nocturno. Verifica el tamaño en OneDrive antes de dar OK."""
+    import json, os, tempfile, zipfile
+    import onedrive_service as od
+    import respaldo_onedrive as ro
+    corte = corte or corte_mensual()
+    tmp = tempfile.NamedTemporaryFile(prefix="purga_", suffix=".zip", delete=False)
+    tmp.close()
+    conn, cur = _con()
+    try:
+        plan, _ = plan_valido(cur, construir_plan(corte))
+        resumen = {}
+        with zipfile.ZipFile(tmp.name, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as zf:
+            for tabla, where, params in plan:
+                cols = ro._columnas(tabla)
+                if not cols:
+                    continue
+                sel = ", ".join(f"`{c}`" for c in cols)
+                orden = ro._orden(tabla)
+                n, offset = 0, 0
+                with zf.open(f"{tabla}.jsonl", "w", force_zip64=True) as dest:
+                    while True:
+                        cur.execute(f"SELECT {sel} FROM `{tabla}` WHERE {where}{orden} LIMIT {ro.FILAS_POR_LOTE} OFFSET {offset}", params)
+                        lote = cur.fetchall()
+                        if not lote:
+                            break
+                        for fila in lote:
+                            dest.write((json.dumps({k: ro._serializar(v) for k, v in fila.items()}, ensure_ascii=False) + "\n").encode("utf-8"))
+                        n += len(lote)
+                        offset += ro.FILAS_POR_LOTE
+                        if len(lote) < ro.FILAS_POR_LOTE:
+                            break
+                resumen[tabla] = n
+            zf.writestr("LEEME.txt",
+                        "Filas que la limpieza mensual borra de la base de datos Carrier Transicold\n"
+                        f"Corte: se conserva desde {corte}; este archivo contiene lo ANTERIOR.\n"
+                        f"Generado: {datetime.now(db_tz()).isoformat(timespec='seconds')}\n\n"
+                        "- <tabla>.jsonl : una fila por línea (JSON); NULL se conserva como null.\n"
+                        "- No incluye contenido binario de fotos/videos: están en OneDrive/carrier-transicold/Evidencias/.\n"
+                        "- Contiene datos sensibles. No lo compartas.\n")
+        tam = os.path.getsize(tmp.name)
+        if tam > MAX_ZIP_MB * 1048576:
+            return {"ok": False, "error": f"El respaldo pesa {tam // 1048576} MB (más de {MAX_ZIP_MB} MB): no se subió"}
+        nombre = f"purga_{datetime.now(od.TZ).strftime('%Y-%m-%d_%H%M')}_corte-{corte}.zip"
+        carpeta = f"{od.BASE_FOLDER}/Respaldos"
+        od._upload_with_retry(od._ensure_folder, carpeta)
+        with open(tmp.name, "rb") as fh:
+            contenido = fh.read()
+        res = od.upload_large_file(contenido, f"{carpeta}/{nombre}", "application/zip")
+        item_id = res.get("id") or res.get("item_id")
+        if not item_id or od.tamano_item(item_id) != len(contenido):
+            return {"ok": False, "error": "OneDrive no confirmó el tamaño del archivo: no se considera respaldado"}
+        return {"ok": True, "archivo": nombre, "mb": round(tam / 1048576, 2),
+                "filas": sum(resumen.values()), "tablas": {t: n for t, n in resumen.items() if n}}
+    except Exception as e:
+        logger.error(f"[purga] respaldo previo falló: {e}")
+        return {"ok": False, "error": str(e)[:300]}
+    finally:
+        conn.close()
+        try:
+            os.remove(tmp.name)
+        except OSError:
+            pass
 
 
 def ejecutar_si_toca() -> dict:
@@ -252,6 +334,14 @@ def ejecutar_si_toca() -> dict:
             return {"omitida": "ya aplicada para este corte"}
         if not le.respaldo_reciente():
             return _guardar({"ok": False, "corte": str(corte), "motivo": "sin respaldo bueno de las últimas 36 h"}, avisar=True)
+        cfg = sv.leer_estado(CLAVE_CONFIG) or {}
+        resp_prev = previo.get("respaldo") if previo.get("corte") == str(corte) else None
+        if cfg.get("respaldar_antes", True) and not (resp_prev or {}).get("ok"):
+            resp_prev = respaldar_lo_que_se_borra(corte)
+            if not resp_prev.get("ok"):
+                return _guardar({"ok": False, "corte": str(corte), "respaldo": resp_prev,
+                                 "motivo": "no se pudo respaldar lo que se iba a borrar: " + str(resp_prev.get("error", ""))[:120]},
+                                avisar=True)
         conn, cur = _con()
         try:
             sin = evidencias_sin_respaldo(cur, corte)
@@ -268,6 +358,7 @@ def ejecutar_si_toca() -> dict:
                     completo = False
                     break
             return _guardar({"ok": True, "corte": str(corte), "borradas": borradas, "completo": completo,
+                             "respaldo": resp_prev,
                              "motivo": "" if completo else "tiempo agotado; continúa la próxima noche"})
         finally:
             conn.close()

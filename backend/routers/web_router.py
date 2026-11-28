@@ -373,14 +373,6 @@ def pagina_con_menu(titulo: str, contenido: str, pagina_activa: str = "", extra_
             <hr style="border-color:rgba(255,255,255,0.2);">
             <nav style="margin-top:12px; flex:1;" id="navMenu"></nav>
             <div style="margin-top:auto; padding-top:16px; border-top:1px solid rgba(255,255,255,0.2);">
-                <div id="purgaWidget" style="display:none;margin-bottom:10px;padding:8px 10px;background:rgba(255,255,255,0.07);border-radius:10px;font-size:0.74rem;color:#c3d4f0;">
-                    <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;margin:0;">
-                        <span>🧹 Limpieza mensual automática</span>
-                        <input type="checkbox" id="purgaToggle" onchange="purgaCambiar(this)">
-                    </label>
-                    <div id="purgaInfo" style="margin-top:4px;opacity:.85;"></div>
-                    <a href="#" onclick="purgaSimular();return false;" style="color:#9cc2ff;">Simular qué se borraría</a>
-                </div>
                 <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()">
                     <span id="themeToggleIcon">🌙</span> <span id="themeToggleLabel">Modo oscuro</span>
                 </button>
@@ -445,8 +437,6 @@ def pagina_con_menu(titulo: str, contenido: str, pagina_activa: str = "", extra_
                         }}
                     }} catch(e) {{}}
                 }})();
-
-                if (window.role === 'admin') {{ purgaCargar(); }}
 
                 const adminMenu = [
                     {{ href: '/app/dashboard', icon: 'chart-bar', label: 'Dashboard ejecutivo' }},
@@ -546,57 +536,6 @@ def pagina_con_menu(titulo: str, contenido: str, pagina_activa: str = "", extra_
                 }} else {{
                     document.getElementById('hambBtn').classList.add('sidebar-open');
                 }}
-            }}
-
-            // ── Limpieza mensual automática (solo admin; vive en el sidebar, sin sección propia) ──
-            function _purgaFecha(iso) {{
-                const m = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-                const p = String(iso).split('-');
-                return parseInt(p[2], 10) + ' ' + m[parseInt(p[1], 10) - 1] + ' ' + p[0];
-            }}
-            async function purgaCargar() {{
-                try {{
-                    const res = await window.fetchAuth('/api/respaldo/purga-mensual');
-                    if (!res.ok) return;
-                    const d = await res.json();
-                    document.getElementById('purgaWidget').style.display = 'block';
-                    document.getElementById('purgaToggle').checked = !!d.activa;
-                    let t = d.activa
-                        ? 'Cada noche conserva desde el ' + _purgaFecha(d.corte_actual)
-                        : 'Apagada. Conservaría desde el ' + _purgaFecha(d.corte_actual);
-                    const u = d.ultima || {{}};
-                    if (u.ts) {{
-                        const f = new Date(u.ts * 1000).toLocaleDateString('es-MX', {{ day: 'numeric', month: 'short' }});
-                        t += u.ok === false ? ' · ⚠️ ' + f + ': ' + (u.motivo || 'no se ejecutó')
-                                            : ' · última: ' + f + ' (' + (u.borradas || 0) + ' filas)';
-                    }}
-                    document.getElementById('purgaInfo').textContent = t;
-                }} catch (e) {{}}
-            }}
-            async function purgaCambiar(chk) {{
-                const quiere = chk.checked;
-                if (quiere && !confirm('¿Activar la limpieza mensual?\\n\\nCada noche, DESPUÉS del respaldo, se borrará de forma permanente todo el historial anterior al mes pasado (se conserva el mes anterior y el actual). Solo corre si hay respaldo reciente y las fotos/videos ya están en OneDrive.\\n\\nPrimero te conviene usar "Simular".')) {{
-                    chk.checked = false; return;
-                }}
-                try {{
-                    const res = await window.fetchAuth('/api/respaldo/purga-mensual/config?activa=' + quiere, {{ method: 'POST' }});
-                    if (!res.ok) throw new Error('HTTP ' + res.status);
-                }} catch (e) {{ chk.checked = !quiere; alert('No se pudo cambiar: ' + e.message); }}
-                purgaCargar();
-            }}
-            async function purgaSimular() {{
-                const info = document.getElementById('purgaInfo');
-                info.textContent = 'Calculando…';
-                try {{
-                    const res = await window.fetchAuth('/api/respaldo/purga-mensual/simular', {{ method: 'POST' }});
-                    const d = await res.json();
-                    if (!d.ok) {{ alert('No se pudo simular: ' + (d.error || res.status)); purgaCargar(); return; }}
-                    let msg = 'Corte: se conserva desde el ' + _purgaFecha(d.corte) + '\\nSe borrarían ' + d.total_borrar + ' filas.';
-                    (d.tablas || []).forEach(function (t) {{ msg += '\\n  · ' + t.tabla + ': ' + t.borrar; }});
-                    if (d.evidencias_sin_respaldo) msg += '\\n\\n⚠️ ' + d.evidencias_sin_respaldo + ' foto(s)/video(s) aún sin copia en OneDrive: la limpieza esperaría a respaldarlas.';
-                    alert(msg);
-                }} catch (e) {{ alert('Error: ' + e.message); }}
-                purgaCargar();
             }}
 
             function logout() {{
@@ -3734,6 +3673,22 @@ async def admin():
 
     <div class="panel">
       <div id="salud-banner" style="display:none;margin:0 0 12px;padding:12px 16px;border-radius:12px;background:#fef2f2;border:1px solid #fca5a5;color:#7f1d1d;font-size:14px;line-height:1.5;"></div>
+      <div id="purgaCard" style="display:none;margin:0 0 14px;padding:14px 16px;border-radius:14px;background:var(--color-background-secondary,#f3f6fb);border:1px solid var(--color-border-secondary,#d5deee);font-size:14px;line-height:1.5;">
+        <div style="font-weight:700;margin-bottom:8px;">🧹 Limpieza mensual automática</div>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0 0 6px;">
+          <input type="checkbox" id="purgaToggle" onchange="purgaCambiar(this)" style="width:18px;height:18px;">
+          <span>Activar: cada noche, después del respaldo, borra el historial anterior al mes pasado</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0 0 8px;">
+          <input type="checkbox" id="purgaRespaldarToggle" onchange="purgaRespaldarCambiar(this)" style="width:18px;height:18px;">
+          <span>Respaldar en OneDrive lo que se va a borrar, antes de borrarlo <small style="opacity:.75;">(independiente del respaldo nocturno)</small></span>
+        </label>
+        <div id="purgaInfo" style="opacity:.85;font-size:13px;margin-bottom:8px;"></div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;">
+          <a href="#" onclick="purgaSimular();return false;">Simular qué se borraría</a>
+          <a href="#" onclick="purgaRespaldarAhora();return false;">Respaldar ahora lo que se borraría</a>
+        </div>
+      </div>
       <div class="tabs">
         <button class="tab-btn active" onclick="showTab('actividades')" id="tab-actividades">
           <i class="ti ti-activity"></i> Actividades
@@ -4269,6 +4224,78 @@ async def admin():
             pages.uni=1; renderUni();
         }
     }
+
+    // ── Limpieza mensual automática (solo admin) ──────────────
+    function _purgaFecha(iso) {
+        const m = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+        const p = String(iso).split('-');
+        return parseInt(p[2], 10) + ' ' + m[parseInt(p[1], 10) - 1] + ' ' + p[0];
+    }
+    async function purgaCargar() {
+        try {
+            const res = await window.fetchAuth('/api/respaldo/purga-mensual');
+            if (!res.ok) return;
+            const d = await res.json();
+            document.getElementById('purgaCard').style.display = 'block';
+            document.getElementById('purgaToggle').checked = !!d.activa;
+            document.getElementById('purgaRespaldarToggle').checked = !!d.respaldar_antes;
+            let t = (d.activa ? 'Encendida: conserva desde el ' : 'Apagada: conservaría desde el ') + _purgaFecha(d.corte_actual) + '.';
+            const u = d.ultima || {};
+            if (u.ts) {
+                const f = new Date(u.ts * 1000).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+                t += u.ok === false ? ' ⚠️ ' + f + ': ' + (u.motivo || 'no se ejecutó')
+                                    : ' Última: ' + f + ' (' + (u.borradas || 0) + ' filas' + (u.completo === false ? ', continúa mañana' : '') + ').';
+                if (u.respaldo && u.respaldo.archivo) t += ' Respaldo: ' + u.respaldo.archivo + '.';
+            }
+            document.getElementById('purgaInfo').textContent = t;
+        } catch (e) {}
+    }
+    async function _purgaConfig(qs, chk, previo) {
+        try {
+            const res = await window.fetchAuth('/api/respaldo/purga-mensual/config?' + qs, { method: 'POST' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+        } catch (e) { chk.checked = previo; alert('No se pudo cambiar: ' + e.message); }
+        purgaCargar();
+    }
+    function purgaCambiar(chk) {
+        const quiere = chk.checked;
+        if (quiere && !confirm('¿Activar la limpieza mensual?\\n\\nCada noche, DESPUÉS del respaldo, se borrará de forma permanente todo el historial anterior al mes pasado (se conserva el mes anterior y el actual). Solo corre si hay respaldo reciente y las fotos/videos ya están en OneDrive.\\n\\nPrimero te conviene usar "Simular".')) {
+            chk.checked = false; return;
+        }
+        _purgaConfig('activa=' + quiere, chk, !quiere);
+    }
+    function purgaRespaldarCambiar(chk) {
+        const quiere = chk.checked;
+        if (!quiere && !confirm('Sin esta opción, lo que se borre ya no tendrá copia aparte (solo queda el respaldo nocturno completo de las últimas 14 noches). ¿Desactivarla?')) {
+            chk.checked = true; return;
+        }
+        _purgaConfig('respaldar_antes=' + quiere, chk, !quiere);
+    }
+    async function purgaSimular() {
+        document.getElementById('purgaInfo').textContent = 'Calculando…';
+        try {
+            const res = await window.fetchAuth('/api/respaldo/purga-mensual/simular', { method: 'POST' });
+            const d = await res.json();
+            if (!d.ok) { alert('No se pudo simular: ' + (d.error || res.status)); purgaCargar(); return; }
+            let msg = 'Corte: se conserva desde el ' + _purgaFecha(d.corte) + '\\nSe borrarían ' + d.total_borrar + ' filas.';
+            (d.tablas || []).forEach(function (t) { msg += '\\n  · ' + t.tabla + ': ' + t.borrar; });
+            if (d.evidencias_sin_respaldo) msg += '\\n\\n⚠️ ' + d.evidencias_sin_respaldo + ' foto(s)/video(s) aún sin copia verificada en OneDrive: la limpieza esperaría a respaldarlas.';
+            alert(msg);
+        } catch (e) { alert('Error: ' + e.message); }
+        purgaCargar();
+    }
+    async function purgaRespaldarAhora() {
+        if (!confirm('Se subirá a OneDrive (carpeta Respaldos) una copia de las filas que la limpieza borraría hoy. No se borra nada. ¿Continuar?')) return;
+        document.getElementById('purgaInfo').textContent = 'Respaldando… puede tardar unos minutos.';
+        try {
+            const res = await window.fetchAuth('/api/respaldo/purga-mensual/respaldar', { method: 'POST' });
+            const d = await res.json();
+            alert(d.ok ? 'Respaldo listo: ' + d.archivo + '\\n' + d.filas + ' filas (' + d.mb + ' MB) en OneDrive/Respaldos.'
+                       : 'No se pudo respaldar: ' + (d.error || res.status));
+        } catch (e) { alert('Error: ' + e.message); }
+        purgaCargar();
+    }
+    if (window.role === 'admin') purgaCargar();
 
     // -- Pestañas ---------------------------------------------
     function showTab(t) {

@@ -5,7 +5,8 @@ Respaldo manual (solo admin).
   POST /api/respaldo/evidencias-ahora     fotos/videos de la DB -> OneDrive (aplicar=false = solo cuenta lo pendiente)
   GET  /api/respaldo/espacio              cuánto ocupa la DB y qué tablas pesan más
   GET  /api/respaldo/purga-mensual        estado de la limpieza mensual automática (interruptor del sidebar)
-  POST /api/respaldo/purga-mensual/config activa/desactiva (activa=true|false)
+  POST /api/respaldo/purga-mensual/config activa=true|false y/o respaldar_antes=true|false
+  POST /api/respaldo/purga-mensual/respaldar sube a OneDrive una copia de lo que se borraría (no borra)
   POST /api/respaldo/purga-mensual/simular cuenta lo que se borraría con el corte actual (no borra)
   POST /api/respaldo/liberar-espacio      quita de la DB lo ya verificado en OneDrive (aplicar=false = simulación)
 
@@ -14,6 +15,7 @@ esquema.sql, sin el contenido binario de fotos/videos) y lo entrega al navegador
 """
 import os
 import tempfile
+from typing import Optional
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -71,11 +73,23 @@ def purga_mensual_estado(current_user=Depends(verify_token)):
 
 
 @router.post("/purga-mensual/config")
-def purga_mensual_config(activa: bool, current_user=Depends(verify_token)):
+def purga_mensual_config(activa: Optional[bool] = None, respaldar_antes: Optional[bool] = None,
+                         current_user=Depends(verify_token)):
+    """activa: enciende/apaga la limpieza automática. respaldar_antes: si se sube a OneDrive una copia de lo que
+    se va a borrar antes de borrarlo (independiente del respaldo nocturno). Se pueden cambiar por separado."""
     if current_user["role"] != "admin":
         raise HTTPException(status_code=403, detail="Solo administradores")
     import purga_mensual as pm
-    return pm.activar(activa, current_user.get("username", ""))
+    return pm.configurar(activa, respaldar_antes, current_user.get("username", ""))
+
+
+@router.post("/purga-mensual/respaldar")
+def purga_mensual_respaldar(current_user=Depends(verify_token)):
+    """Sube ya a OneDrive/Respaldos una copia de lo que la limpieza borraría con el corte actual (no borra nada)."""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Solo administradores")
+    import purga_mensual as pm
+    return pm.respaldar_lo_que_se_borra()
 
 
 @router.post("/purga-mensual/simular")
