@@ -1,0 +1,72 @@
+"""Limpieza mensual automática: corte, salvaguardas y que solo borre cuando todo está en regla."""
+import os, sys
+from datetime import date
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+import purga_mensual as pm
+import salud_evidencias as sv
+import liberar_espacio as le
+
+
+def test_corte_conserva_mes_anterior_y_actual():
+    assert pm.corte_mensual(date(2026, 11, 28)) == date(2026, 10, 1)
+    assert pm.corte_mensual(date(2026, 12, 1)) == date(2026, 11, 1)
+    assert pm.corte_mensual(date(2027, 1, 15)) == date(2026, 12, 1)   # cruce de año
+
+
+class _Estado:
+    def __init__(self, **kw): self.d = dict(kw)
+    def leer(self, clave): return self.d.get(clave)
+    def guardar(self, clave, v): self.d[clave] = v
+
+
+def _preparar(monkeypatch, estado, respaldo=True, sin_copia=0):
+    monkeypatch.setattr(sv, "leer_estado", estado.leer)
+    monkeypatch.setattr(sv, "guardar_estado", estado.guardar)
+    monkeypatch.setattr(sv, "_avisar_admins", lambda *a, **k: estado.d.setdefault("avisos", []).append(a))
+    monkeypatch.setattr(le, "respaldo_reciente", lambda *a, **k: respaldo)
+    borrados = []
+
+    class Cur:
+        def execute(self, sql, params=()):
+            if sql.startswith("DELETE"):
+                borrados.append(sql.split("`")[1]); return 0
+            self._r = {"n": 1}; return 0
+        def fetchone(self): return self._r
+
+    class Conn:
+        def commit(self): pass
+        def close(self): pass
+
+    monkeypatch.setattr(pm, "_con", lambda: (Conn(), Cur()))
+    monkeypatch.setattr(pm, "tiene_col", lambda *a: True)
+    monkeypatch.setattr(pm, "tabla_existe", lambda *a: True)
+    monkeypatch.setattr(pm, "evidencias_sin_respaldo", lambda *a: sin_copia)
+    return borrados
+
+
+def test_apagada_por_defecto_no_borra(monkeypatch):
+    b = _preparar(monkeypatch, _Estado())
+    assert pm.ejecutar_si_toca() == {"omitida": "desactivada"} and not b
+
+
+def test_sin_respaldo_no_borra_y_avisa(monkeypatch):
+    e = _Estado(**{pm.CLAVE_CONFIG: {"activa": True}})
+    b = _preparar(monkeypatch, e, respaldo=False)
+    r = pm.ejecutar_si_toca()
+    assert r["ok"] is False and not b and e.d["avisos"]
+
+
+def test_evidencias_sin_copia_no_borra(monkeypatch):
+    e = _Estado(**{pm.CLAVE_CONFIG: {"activa": True}})
+    b = _preparar(monkeypatch, e, sin_copia=3)
+    r = pm.ejecutar_si_toca()
+    assert r["ok"] is False and "sin copia" in r["motivo"] and not b
+
+
+def test_borra_una_vez_por_corte(monkeypatch):
+    e = _Estado(**{pm.CLAVE_CONFIG: {"activa": True}})
+    b = _preparar(monkeypatch, e)
+    r = pm.ejecutar_si_toca()
+    assert r["ok"] and r["completo"] and "asignaciones" in b and b.index("evidencias") < b.index("asignaciones")
+    b.clear()
+    assert pm.ejecutar_si_toca() == {"omitida": "ya aplicada para este corte"} and not b

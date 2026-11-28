@@ -229,6 +229,13 @@ def _respaldar_fotos_y_videos(r: dict) -> dict:
         primero = (ev.get("errores") or [{}])[0].get("error") or ("quedó incompleto (se sigue mañana)" if not ev.get("completo") else "")
         sv._avisar_admins("⚠️ Respaldo de fotos y videos", f"{len(ev.get('errores') or [])} error(es). {str(primero)[:140]}")
     r["evidencias"] = ev
+    # Limpieza mensual del historial (conserva mes anterior + actual). Apagada por defecto: la activa el admin
+    # desde el interruptor del sidebar. Exige respaldo bueno de la DB y que todo lo que borra esté en OneDrive.
+    try:
+        import purga_mensual as pm
+        r["purga_mensual"] = pm.ejecutar_si_toca()
+    except Exception as e:
+        logger.error(f"[respaldo] purga mensual falló: {e}")
     # Tercera parte (opcional, LIBERAR_ESPACIO=1): quitar de la DB lo que ya está verificado en OneDrive.
     # Se niega a correr si no hay un respaldo bueno de la DB (lo comprueba liberar_espacio.respaldo_reciente).
     if os.getenv("LIBERAR_ESPACIO", "0") == "1":

@@ -1,0 +1,268 @@
+"""
+purga_mensual.py — limpieza AUTOMÁTICA del historial: conserva el mes anterior y el mes en curso.
+
+Ejemplo: en noviembre se conserva desde el 1 de octubre; el 1 de diciembre el corte pasa al 1 de noviembre.
+Corre dentro del respaldo nocturno (respaldo_onedrive._respaldar_fotos_y_videos) y SOLO si:
+  1. el admin la activó con el interruptor del sidebar (por defecto APAGADA);
+  2. hay un respaldo bueno de la base de datos de las últimas 36 h;
+  3. todas las fotos/videos que se borrarían ya tienen copia en OneDrive (si no, se salta y se avisa).
+Se ejecuta una vez por corte (queda registrado en salud_sistema['purga_mensual']); si se agota el
+tiempo (PRESUPUESTO_SEG) continúa la noche siguiente. Es la misma lógica de purgar_historial.py.
+No toca users, catálogos ni configuración, y nunca borra nada en OneDrive.
+"""
+import logging
+import time
+from datetime import date, datetime
+
+import db
+
+logger = logging.getLogger(__name__)
+
+LOTE = 500
+PRESUPUESTO_SEG = 40 * 60
+CLAVE_CONFIG = "purga_mensual_config"
+CLAVE_ESTADO = "purga_mensual"
+
+
+def corte_mensual(hoy: date | None = None) -> date:
+    """Primer día del mes anterior al actual (se conserva desde ahí)."""
+    hoy = hoy or datetime.now(db_tz()).date()
+    y, m = (hoy.year - 1, 12) if hoy.month == 1 else (hoy.year, hoy.month - 1)
+    return date(y, m, 1)
+
+
+def db_tz():
+    from zoneinfo import ZoneInfo
+    return ZoneInfo("America/Tijuana")
+
+
+# ───────────────────────── utilidades ─────────────────────────
+_cache_cols = {}
+
+
+def tiene_col(cur, tabla, col):
+    k = (tabla, col)
+    if k not in _cache_cols:
+        cur.execute(
+            "SELECT COUNT(*) AS n FROM information_schema.COLUMNS "
+            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s",
+            (tabla, col),
+        )
+        _cache_cols[k] = cur.fetchone()["n"] > 0
+    return _cache_cols[k]
+
+
+def a_fecha(v):
+    if v is None:
+        return None
+    if isinstance(v, datetime):
+        return v.date()
+    if isinstance(v, date):
+        return v
+    try:
+        return datetime.fromisoformat(str(v)[:19]).date()
+    except ValueError:
+        return None
+
+
+# ───────────────────────── plan de borrado ─────────────────────────
+ASIG_VIEJAS = "SELECT id FROM asignaciones WHERE fecha_asignacion < %s"
+EV_VIEJAS = (
+    "(asignacion_id IN (SELECT id FROM asignaciones WHERE fecha_asignacion < %s) "
+    "OR (asignacion_id IS NULL AND created_at < %s))"
+)
+
+
+# Estas condiciones miran lo que SE QUEDA (no lo que existe hoy), así el conteo de la simulación
+# coincide exactamente con lo que se borra al aplicar, sin importar el orden de ejecución.
+_ASIG_SE_QUEDA = "(fecha_asignacion IS NULL OR fecha_asignacion >= %s)"
+TICKETS_EN_ASIG_QUE_SE_QUEDAN = f"SELECT ticket_id FROM asignaciones WHERE ticket_id IS NOT NULL AND {_ASIG_SE_QUEDA}"
+UNIDADES_EN_ASIG_QUE_SE_QUEDAN = f"SELECT unidad FROM asignaciones WHERE unidad IS NOT NULL AND {_ASIG_SE_QUEDA}"
+UNIDADES_EN_TICKETS_QUE_SE_QUEDAN = (
+    "SELECT unit_number FROM tickets WHERE unit_number IS NOT NULL AND "
+    f"(fecha_creacion IS NULL OR fecha_creacion >= %s OR id IN ({TICKETS_EN_ASIG_QUE_SE_QUEDAN}))"
+)
+
+
+def construir_plan(corte):
+    c = str(corte)
+    # (tabla, WHERE, params, columnas que deben existir como (tabla, col))
+    # ORDEN IMPORTANTE: hijos primero, padres al final.
+    return [
+        ("evidencia_partes",
+         f"evidencia_id IN (SELECT id FROM evidencias WHERE {EV_VIEJAS})", (c, c),
+         [("evidencia_partes", "evidencia_id"), ("evidencias", "asignacion_id"), ("evidencias", "created_at"),
+          ("asignaciones", "fecha_asignacion")]),
+        ("evidencias", EV_VIEJAS, (c, c),
+         [("evidencias", "asignacion_id"), ("evidencias", "created_at"), ("asignaciones", "fecha_asignacion")]),
+        ("video_uploads", "creado_en < %s", (c,), [("video_uploads", "creado_en")]),
+        ("comentarios_actividades", f"asignacion_id IN ({ASIG_VIEJAS})", (c,),
+         [("comentarios_actividades", "asignacion_id"), ("asignaciones", "fecha_asignacion")]),
+        ("asignaciones_transferencias", f"asignacion_id IN ({ASIG_VIEJAS})", (c,),
+         [("asignaciones_transferencias", "asignacion_id"), ("asignaciones", "fecha_asignacion")]),
+        ("toma_valores_datos", f"asignacion_id IN ({ASIG_VIEJAS})", (c,),
+         [("toma_valores_datos", "asignacion_id"), ("asignaciones", "fecha_asignacion")]),
+        ("asignaciones", "fecha_asignacion < %s", (c,), [("asignaciones", "fecha_asignacion")]),
+        ("tickets",
+         f"fecha_creacion < %s AND id NOT IN ({TICKETS_EN_ASIG_QUE_SE_QUEDAN})", (c, c),
+         [("tickets", "fecha_creacion"), ("asignaciones", "ticket_id"), ("asignaciones", "fecha_asignacion")]),
+        ("pdi_datos",
+         "inspeccion_id IN (SELECT id FROM pdi_inspecciones WHERE created_at < %s)", (c,),
+         [("pdi_datos", "inspeccion_id"), ("pdi_inspecciones", "created_at")]),
+        ("pdi_inspecciones", "created_at < %s", (c,), [("pdi_inspecciones", "created_at")]),
+        ("registros_asistencia", "fecha < %s", (c,), [("registros_asistencia", "fecha")]),
+        ("comentarios_asistencia", "semana < %s", (c,), [("comentarios_asistencia", "semana")]),
+        ("reportes_unidad", "fecha < %s", (c,), [("reportes_unidad", "fecha")]),
+        ("reportes_lote_envios", "fecha < %s", (c,), [("reportes_lote_envios", "fecha")]),
+        ("juegos_puntajes", "fecha < %s", (c,), [("juegos_puntajes", "fecha")]),
+        ("unidades",
+         "fecha_registro < %s "
+         f"AND unit_number NOT IN ({UNIDADES_EN_ASIG_QUE_SE_QUEDAN}) "
+         f"AND unit_number NOT IN ({UNIDADES_EN_TICKETS_QUE_SE_QUEDAN})", (c, c, c, c),
+         [("unidades", "fecha_registro"), ("asignaciones", "unidad"), ("asignaciones", "ticket_id"),
+          ("asignaciones", "fecha_asignacion"), ("tickets", "unit_number"), ("tickets", "fecha_creacion")]),
+    ]
+
+
+def tabla_existe(cur, tabla):
+    cur.execute(
+        "SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s",
+        (tabla,),
+    )
+    return cur.fetchone()["n"] > 0
+
+
+def plan_valido(cur, plan):
+    ok, omitidas = [], []
+    for tabla, where, params, req in plan:
+        faltan = [f"{t}.{c}" for t, c in req if not tiene_col(cur, t, c)]
+        if not tabla_existe(cur, tabla) or faltan:
+            omitidas.append((tabla, ", ".join(faltan) or "tabla inexistente"))
+        else:
+            ok.append((tabla, where, params))
+    return ok, omitidas
+
+
+def contar(cur, tabla, where=None, params=()):
+    sql = f"SELECT COUNT(*) AS n FROM `{tabla}`" + (f" WHERE {where}" if where else "")
+    cur.execute(sql, params)
+    return cur.fetchone()["n"]
+
+
+def evidencias_sin_respaldo(cur, corte):
+    """Evidencias que se borrarían y NO tienen copia en OneDrive."""
+    if not all(tiene_col(cur, "evidencias", c) for c in ("onedrive_item_id", "asignacion_id", "created_at")):
+        return 0
+    c = str(corte)
+    return contar(
+        cur, "evidencias",
+        f"{EV_VIEJAS} AND (onedrive_item_id IS NULL OR onedrive_item_id = '')", (c, c),
+    )
+
+
+def borrar_por_lotes(conn, cur, tabla, where, params, hasta=None):
+    total = 0
+    while True:
+        n = cur.execute(f"DELETE FROM `{tabla}` WHERE {where} LIMIT {LOTE}", params)
+        conn.commit()
+        total += n
+        if n < LOTE:
+            break
+        if hasta and time.time() > hasta:
+            break
+    return total
+
+
+
+
+# ───────────────────────── API ─────────────────────────
+def _con():
+    import pymysql.cursors
+    conn = db.pool.connection()
+    return conn, conn.cursor(pymysql.cursors.DictCursor)
+
+
+def simular(corte: date | None = None) -> dict:
+    """Cuenta lo que se borraría (no modifica nada)."""
+    corte = corte or corte_mensual()
+    conn, cur = _con()
+    try:
+        plan, omitidas = plan_valido(cur, construir_plan(corte))
+        filas, total = [], 0
+        for tabla, where, params in plan:
+            n = contar(cur, tabla, where, params)
+            total += n
+            if n:
+                filas.append({"tabla": tabla, "borrar": n})
+        return {"ok": True, "corte": str(corte), "total_borrar": total, "tablas": filas,
+                "evidencias_sin_respaldo": evidencias_sin_respaldo(cur, corte),
+                "tablas_omitidas": [t for t, _ in omitidas]}
+    except Exception as e:
+        return {"ok": False, "error": str(e)[:300]}
+    finally:
+        conn.close()
+
+
+def estado() -> dict:
+    import salud_evidencias as sv
+    cfg = sv.leer_estado(CLAVE_CONFIG) or {}
+    est = sv.leer_estado(CLAVE_ESTADO) or {}
+    return {"activa": bool(cfg.get("activa")), "corte_actual": str(corte_mensual()),
+            "ultima": {k: est.get(k) for k in ("corte", "ts", "borradas", "completo", "motivo", "ok") if k in est}}
+
+
+def activar(activa: bool, usuario: str = "") -> dict:
+    import salud_evidencias as sv
+    sv.guardar_estado(CLAVE_CONFIG, {"activa": bool(activa), "por": usuario, "ts": time.time()})
+    return estado()
+
+
+def ejecutar_si_toca() -> dict:
+    """Llamada por el respaldo nocturno. Devuelve un dict con lo ocurrido (nunca lanza)."""
+    import salud_evidencias as sv
+    import liberar_espacio as le
+    try:
+        if not (sv.leer_estado(CLAVE_CONFIG) or {}).get("activa"):
+            return {"omitida": "desactivada"}
+        corte = corte_mensual()
+        previo = sv.leer_estado(CLAVE_ESTADO) or {}
+        if previo.get("corte") == str(corte) and previo.get("completo"):
+            return {"omitida": "ya aplicada para este corte"}
+        if not le.respaldo_reciente():
+            return _guardar({"ok": False, "corte": str(corte), "motivo": "sin respaldo bueno de las últimas 36 h"}, avisar=True)
+        conn, cur = _con()
+        try:
+            sin = evidencias_sin_respaldo(cur, corte)
+            if sin:
+                return _guardar({"ok": False, "corte": str(corte),
+                                 "motivo": f"{sin} foto(s)/video(s) sin copia en OneDrive; no se borró nada"}, avisar=True)
+            plan, _ = plan_valido(cur, construir_plan(corte))
+            hasta = time.time() + PRESUPUESTO_SEG
+            borradas, completo = 0, True
+            for tabla, where, params in plan:
+                n = borrar_por_lotes(conn, cur, tabla, where, params, hasta)
+                borradas += n
+                if time.time() > hasta:
+                    completo = False
+                    break
+            return _guardar({"ok": True, "corte": str(corte), "borradas": borradas, "completo": completo,
+                             "motivo": "" if completo else "tiempo agotado; continúa la próxima noche"})
+        finally:
+            conn.close()
+    except Exception as e:
+        logger.error(f"[purga] error: {e}")
+        return _guardar({"ok": False, "motivo": str(e)[:200]}, avisar=True)
+
+
+def _guardar(r: dict, avisar: bool = False) -> dict:
+    import salud_evidencias as sv
+    r["ts"] = time.time()
+    try:
+        sv.guardar_estado(CLAVE_ESTADO, r)
+        if avisar:
+            sv._avisar_admins("⚠️ Limpieza mensual no ejecutada", str(r.get("motivo", ""))[:140])
+        elif r.get("ok") and r.get("borradas"):
+            logger.info(f"[purga] {r['borradas']} filas anteriores a {r['corte']} borradas")
+    except Exception as e:
+        logger.warning(f"[purga] no se pudo guardar el estado: {e}")
+    return r

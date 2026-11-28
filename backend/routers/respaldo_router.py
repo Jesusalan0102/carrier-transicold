@@ -4,6 +4,9 @@ Respaldo manual (solo admin).
   GET  /api/respaldo/descargar            ZIP de la base de datos (sin depender de OneDrive)
   POST /api/respaldo/evidencias-ahora     fotos/videos de la DB -> OneDrive (aplicar=false = solo cuenta lo pendiente)
   GET  /api/respaldo/espacio              cuánto ocupa la DB y qué tablas pesan más
+  GET  /api/respaldo/purga-mensual        estado de la limpieza mensual automática (interruptor del sidebar)
+  POST /api/respaldo/purga-mensual/config activa/desactiva (activa=true|false)
+  POST /api/respaldo/purga-mensual/simular cuenta lo que se borraría con el corte actual (no borra)
   POST /api/respaldo/liberar-espacio      quita de la DB lo ya verificado en OneDrive (aplicar=false = simulación)
 
 Sirve cuando OneDrive falla: genera el mismo ZIP que sube el respaldo nocturno (un .jsonl por tabla +
@@ -57,6 +60,30 @@ def espacio_db(current_user=Depends(verify_token)):
         raise HTTPException(status_code=403, detail="Solo administradores")
     import liberar_espacio as le
     return le.estado_espacio()
+
+
+@router.get("/purga-mensual")
+def purga_mensual_estado(current_user=Depends(verify_token)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Solo administradores")
+    import purga_mensual as pm
+    return pm.estado()
+
+
+@router.post("/purga-mensual/config")
+def purga_mensual_config(activa: bool, current_user=Depends(verify_token)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Solo administradores")
+    import purga_mensual as pm
+    return pm.activar(activa, current_user.get("username", ""))
+
+
+@router.post("/purga-mensual/simular")
+def purga_mensual_simular(current_user=Depends(verify_token)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Solo administradores")
+    import purga_mensual as pm
+    return pm.simular()
 
 
 @router.post("/liberar-espacio")
