@@ -149,15 +149,37 @@ def contar(cur, tabla, where=None, params=()):
     return cur.fetchone()["n"]
 
 
+_ES_VIDEO = "(tipo = 'video' OR LOWER(nombre_archivo) REGEXP '[.](mp4|mov|webm|m4v|3gp|avi|mkv)$')"
+_SIN_ENLACE = "(onedrive_item_id IS NULL OR onedrive_item_id = '')"
+HORAS_VERIFICACION = 36
+
+
+def _fotos_verificadas() -> bool:
+    """El respaldo nocturno de evidencias terminó completo y sin errores en las últimas 36 h.
+    Ese respaldo comprueba (nombre + tamaño) que cada foto de la DB exista en su carpeta de OneDrive,
+    pero NO enlaza la fila de la foto (solo la de los videos), por eso el id vacío no basta para las fotos."""
+    try:
+        import salud_evidencias as sv
+        est = sv.leer_estado("respaldo_evidencias") or {}
+        return bool(est.get("ok") and est.get("completo") and est.get("ts")
+                    and (time.time() - float(est["ts"])) < HORAS_VERIFICACION * 3600)
+    except Exception:
+        return False
+
+
 def evidencias_sin_respaldo(cur, corte):
-    """Evidencias que se borrarían y NO tienen copia en OneDrive."""
+    """Evidencias que se borrarían y NO están a salvo en OneDrive (0 = se puede borrar).
+    - Videos: deben tener enlace a OneDrive (onedrive_item_id).
+    - Fotos: cuentan como respaldadas si el respaldo nocturno de evidencias terminó completo y sin errores
+      en las últimas 36 h; si no, se cuentan como pendientes."""
     if not all(tiene_col(cur, "evidencias", c) for c in ("onedrive_item_id", "asignacion_id", "created_at")):
         return 0
     c = str(corte)
-    return contar(
-        cur, "evidencias",
-        f"{EV_VIEJAS} AND (onedrive_item_id IS NULL OR onedrive_item_id = '')", (c, c),
-    )
+    videos = contar(cur, "evidencias", f"{EV_VIEJAS} AND {_SIN_ENLACE} AND {_ES_VIDEO}", (c, c))
+    fotos = 0
+    if not _fotos_verificadas():
+        fotos = contar(cur, "evidencias", f"{EV_VIEJAS} AND {_SIN_ENLACE} AND NOT {_ES_VIDEO}", (c, c))
+    return videos + fotos
 
 
 def borrar_por_lotes(conn, cur, tabla, where, params, hasta=None):

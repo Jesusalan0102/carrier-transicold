@@ -70,3 +70,20 @@ def test_borra_una_vez_por_corte(monkeypatch):
     assert r["ok"] and r["completo"] and "asignaciones" in b and b.index("evidencias") < b.index("asignaciones")
     b.clear()
     assert pm.ejecutar_si_toca() == {"omitida": "ya aplicada para este corte"} and not b
+
+
+def test_fotos_sin_enlace_cuentan_como_respaldadas_si_el_respaldo_nocturno_las_verifico(monkeypatch):
+    import time
+    consultas = []
+
+    class Cur:
+        def execute(self, sql, params=()):
+            consultas.append(sql); self._r = {"n": 2 if "NOT (tipo" in sql else 1}
+        def fetchone(self): return self._r
+
+    monkeypatch.setattr(pm, "tiene_col", lambda *a: True)
+    ok = {"ok": True, "completo": True, "ts": time.time()}
+    monkeypatch.setattr(sv, "leer_estado", lambda k: ok)
+    assert pm.evidencias_sin_respaldo(Cur(), date(2026, 10, 1)) == 1          # solo el video sin enlace
+    monkeypatch.setattr(sv, "leer_estado", lambda k: {"ok": True, "completo": False, "ts": time.time()})
+    assert pm.evidencias_sin_respaldo(Cur(), date(2026, 10, 1)) == 3          # video + fotos sin verificar
