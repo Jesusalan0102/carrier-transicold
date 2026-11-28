@@ -12,7 +12,9 @@ El reporte se alimenta de las MISMAS tareas que los técnicos tienen registradas
   • Los tickets (asignaciones llamadas "Ticket #N") se agrupan en una sola categoría "Tickets".
   • Si aparece una tarea con un nombre que ya no está en el catálogo (actividad renombrada o
     eliminada), se cuenta con su propio nombre: ninguna tarea registrada se pierde ni se manda a "otros".
-  • Videos subidos como evidencia (evidencias.tipo = 'video') -> categoría "Video liberación".
+  • "Video liberación" es la actividad del catálogo "Video de liberación": se cuenta como cualquier
+    otra, con las tareas asignadas que quedaron completadas. Los videos que se suben como evidencia
+    dentro de otras actividades (p. ej. "Evidencia") NO se cuentan aquí.
 
 Filtros iguales a los del dashboard ejecutivo: se excluyen las unidades de lotes ocultos
 (unidades.oculto = 1). A diferencia del dashboard, las tareas cuya unidad no existe en la tabla
@@ -47,6 +49,8 @@ CATALOGO_RESPALDO = [
 ETIQUETA_TICKETS = "Tickets"
 ETIQUETA_VIDEO = "Video liberación"
 CLAVE_VIDEO = "video_liberacion"
+# Nombres con los que la actividad puede estar en el catálogo (se muestran como "Video liberación")
+CLAVES_VIDEO_LIBERACION = {"video_liberacion", "video_de_liberacion"}
 
 MESES_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
             "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
@@ -83,6 +87,8 @@ def _nombre_categoria(actividad_id, catalogo_por_clave: dict) -> str:
         return "Sin actividad"
     if re.match(r"^ticket\b", nombre, re.IGNORECASE):          # 'Ticket #12' -> 'Tickets'
         return ETIQUETA_TICKETS
+    if _clave(nombre) in CLAVES_VIDEO_LIBERACION:               # 'Video de liberación' -> 'Video liberación'
+        return ETIQUETA_VIDEO
     return catalogo_por_clave.get(_clave(nombre), nombre)       # nombre del catálogo, o el propio si ya no existe
 
 
@@ -129,17 +135,6 @@ def datos_reporte_mensual(mes: str = "", current_user: dict = Depends(verify_tok
         (desde, hasta),
     )
 
-    # ── 4) Videos de evidencia del mes (Video liberación) ───────────────────────────
-    try:
-        videos = execute_read(
-            "SELECT tecnico, COUNT(*) AS n FROM evidencias "
-            "WHERE tipo = 'video' AND created_at >= %s AND created_at < %s GROUP BY tecnico",
-            (desde, hasta),
-        )
-    except Exception as e:  # columna 'tipo' aún no migrada en la base
-        logger.warning(f"[reporte-mensual] sin columna evidencias.tipo: {e}")
-        videos = []
-
     # ── 5) Acumular por técnico y por categoría ─────────────────────────────────────
     conteo = {}                 # {username: {nombre_categoria: n}}
     totales_cat = {}            # {nombre_categoria: n}
@@ -151,13 +146,6 @@ def datos_reporte_mensual(mes: str = "", current_user: dict = Depends(verify_tok
         conteo.setdefault(f["tecnico"], {})
         conteo[f["tecnico"]][cat] = conteo[f["tecnico"]].get(cat, 0) + n
         totales_cat[cat] = totales_cat.get(cat, 0) + n
-    for v in videos:
-        if not v["tecnico"]:
-            continue
-        n = int(v["n"])
-        conteo.setdefault(v["tecnico"], {})
-        conteo[v["tecnico"]][ETIQUETA_VIDEO] = conteo[v["tecnico"]].get(ETIQUETA_VIDEO, 0) + n
-        totales_cat[ETIQUETA_VIDEO] = totales_cat.get(ETIQUETA_VIDEO, 0) + n
 
     # ── 6) Orden de categorías: catálogo -> Tickets -> otras (por nombre) -> Video ──
     orden_nombres = [n for n, _ in catalogo]
@@ -189,7 +177,11 @@ def datos_reporte_mensual(mes: str = "", current_user: dict = Depends(verify_tok
             "total": totales_cat[nombre],
             "porcentaje": pct.get(nombre, 0.0),
         })
-    sin_registros = [n for n, activo in catalogo if activo and totales_cat.get(n, 0) == 0]
+    sin_registros = [
+        (ETIQUETA_VIDEO if _clave(n) in CLAVES_VIDEO_LIBERACION else n)
+        for n, activo in catalogo
+        if activo and totales_cat.get(ETIQUETA_VIDEO if _clave(n) in CLAVES_VIDEO_LIBERACION else n, 0) == 0
+    ]
 
     # ── 7) Filas por técnico ────────────────────────────────────────────────────────
     usernames = list(dict.fromkeys(plantilla + list(conteo.keys())))
