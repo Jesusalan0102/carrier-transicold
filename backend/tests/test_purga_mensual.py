@@ -122,3 +122,47 @@ def test_con_respaldo_previo_ok_borra_y_lo_registra(monkeypatch):
     monkeypatch.setattr(pm, "respaldar_lo_que_se_borra", lambda *a: {"ok": True, "archivo": "purga_x.zip"})
     r = pm.ejecutar_si_toca()
     assert r["ok"] and r["respaldo"]["archivo"] == "purga_x.zip" and b
+
+
+# ───────── borrado solo de fotos ─────────
+def _prep_fotos(monkeypatch, respaldo=True, sin_copia=0, resp_ok=True):
+    e = _Estado()
+    b = _preparar(monkeypatch, e, respaldo=respaldo)
+    monkeypatch.setattr(pm, "fotos_sin_respaldo", lambda *a: sin_copia)
+    monkeypatch.setattr(pm, "respaldar_lo_que_se_borra",
+                        lambda *a, **k: {"ok": resp_ok, "archivo": "purga_fotos.zip", "error": "x"})
+    return b
+
+
+def test_plan_fotos_solo_toca_evidencias_y_partes_sin_videos():
+    plan = pm.plan_fotos(date(2026, 10, 1))
+    assert [t for t, *_ in plan] == ["evidencia_partes", "evidencias"]
+    assert all("NOT (tipo = 'video'" in w for _, w, _, _ in plan)
+
+
+def test_fotos_simula_por_defecto_no_borra(monkeypatch):
+    b = _prep_fotos(monkeypatch)
+    r = pm.purgar_fotos()
+    assert r["ok"] and r["aplicado"] is False and not b
+
+
+def test_fotos_sin_respaldo_db_no_borra(monkeypatch):
+    b = _prep_fotos(monkeypatch, respaldo=False)
+    assert pm.purgar_fotos(aplicar=True)["ok"] is False and not b
+
+
+def test_fotos_sin_copia_en_onedrive_no_borra(monkeypatch):
+    b = _prep_fotos(monkeypatch, sin_copia=5)
+    r = pm.purgar_fotos(aplicar=True)
+    assert r["ok"] is False and "sin copia" in r["error"] and not b
+
+
+def test_fotos_si_falla_respaldo_previo_no_borra(monkeypatch):
+    b = _prep_fotos(monkeypatch, resp_ok=False)
+    assert pm.purgar_fotos(aplicar=True)["ok"] is False and not b
+
+
+def test_fotos_aplica_hijos_primero_y_solo_esas_tablas(monkeypatch):
+    b = _prep_fotos(monkeypatch)
+    r = pm.purgar_fotos(aplicar=True)
+    assert r["ok"] and r["aplicado"] and b == ["evidencia_partes", "evidencias"]

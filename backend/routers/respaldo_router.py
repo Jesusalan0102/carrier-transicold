@@ -7,6 +7,7 @@ Respaldo manual (solo admin).
   GET  /api/respaldo/purga-mensual        estado de la limpieza mensual automática (interruptor del sidebar)
   POST /api/respaldo/purga-mensual/config activa=true|false y/o respaldar_antes=true|false
   POST /api/respaldo/purga-mensual/respaldar sube a OneDrive una copia de lo que se borraría (no borra)
+  POST /api/respaldo/purga-mensual/fotos?aplicar=false|true  borra SOLO fotos anteriores al corte (simula por defecto)
   POST /api/respaldo/purga-mensual/simular cuenta lo que se borraría con el corte actual (no borra)
   POST /api/respaldo/liberar-espacio      quita de la DB lo ya verificado en OneDrive (aplicar=false = simulación)
 
@@ -110,3 +111,13 @@ def liberar_espacio_ahora(aplicar: bool = False, forzar: bool = False, dias_buff
     import liberar_espacio as le
     return le.liberar_espacio(aplicar=aplicar, forzar=forzar, desde_id=desde_id, presupuesto_seg=80,
                               dias_buffer=None if dias_buffer < 0 else dias_buffer)
+
+
+@router.post("/purga-mensual/fotos")
+def purga_mensual_fotos(aplicar: bool = False, current_user=Depends(verify_token)):
+    """Borra solo las fotos anteriores al corte (mes anterior + actual intactos). aplicar=false solo cuenta.
+    Con aplicar=true exige respaldo reciente de la DB y fotos verificadas, y sube antes un ZIP de lo que borra."""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Solo administradores")
+    import purga_mensual as pm
+    return pm.purgar_fotos(aplicar=aplicar)
