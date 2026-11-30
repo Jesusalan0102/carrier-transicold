@@ -3687,6 +3687,8 @@ async def admin():
         <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;">
           <a href="#" onclick="purgaSimular();return false;">Simular qué se borraría</a>
           <a href="#" onclick="purgaRespaldarAhora();return false;">Respaldar ahora lo que se borraría</a>
+          <a href="#" onclick="purgaManual('ejecutar-ahora');return false;" style="color:#b91c1c;">Borrar ahora todo lo anterior al corte (manual)</a>
+          <a href="#" onclick="purgaManual('fotos');return false;" style="color:#b91c1c;">Borrar ahora solo las fotos anteriores al corte</a>
         </div>
       </div>
       <div class="tabs">
@@ -4292,6 +4294,35 @@ async def admin():
             const d = await res.json();
             alert(d.ok ? 'Respaldo listo: ' + d.archivo + '\\n' + d.filas + ' filas (' + d.mb + ' MB) en OneDrive/Respaldos.'
                        : 'No se pudo respaldar: ' + (d.error || res.status));
+        } catch (e) { alert('Error: ' + e.message); }
+        purgaCargar();
+    }
+    async function purgaManual(ruta) {
+        const solo = ruta === 'fotos';
+        const base = '/api/respaldo/purga-mensual/' + ruta;
+        const info = document.getElementById('purgaInfo');
+        info.textContent = 'Calculando…';
+        try {
+            const r0 = await window.fetchAuth(base + '?aplicar=false', { method: 'POST' });
+            const d0 = await r0.json();
+            if (!d0.ok) { alert('No se pudo simular: ' + (d0.error || r0.status)); purgaCargar(); return; }
+            const cuenta = d0.se_borrarian;
+            let msg = 'Corte: se conserva desde el ' + _purgaFecha(d0.corte) + '\\n' + (solo ? 'Se borrarían solo FOTOS:' : 'Se borrarían ' + d0.total + ' filas:');
+            Object.keys(cuenta || {}).forEach(function (t) { msg += '\\n  · ' + t + ': ' + cuenta[t]; });
+            msg += '\\n\\nEs PERMANENTE. Escribe BORRAR para confirmar que ya tienes tu propio respaldo y quieres continuar.';
+            const resp = prompt(msg);
+            if (resp === null || resp.trim().toUpperCase() !== 'BORRAR') { info.textContent = 'Cancelado: no se borró nada.'; return; }
+            let total = 0, vueltas = 0, d = null;
+            while (vueltas < 200) {
+                vueltas++;
+                info.textContent = 'Borrando… ' + total + ' filas hasta ahora (no cierres esta página)';
+                const r = await window.fetchAuth(base + '?aplicar=true&ya_tengo_respaldo=true', { method: 'POST' });
+                d = await r.json();
+                if (!d.ok) { alert('Se detuvo: ' + (d.error || r.status) + '\\nBorradas hasta ahora: ' + total); purgaCargar(); return; }
+                Object.values(d.borradas || {}).forEach(function (n) { total += n; });
+                if (d.completo) break;
+            }
+            alert('Listo. Filas borradas: ' + total + (d && d.completo ? '' : '\\n(Aún queda por borrar: repite la acción.)'));
         } catch (e) { alert('Error: ' + e.message); }
         purgaCargar();
     }
