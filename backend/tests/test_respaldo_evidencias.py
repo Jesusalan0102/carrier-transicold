@@ -13,6 +13,7 @@ class Mundo:
         self.partes = {}           # id -> bytes
         self.onedrive = {}         # carpeta -> {nombre: bytes}
         self.carpetas_creadas = []
+        self.carpetas_seccion = []
         self.subidas = []          # (ruta, n_bytes, via)
         self.updates = []
         self.tamano_malo = False
@@ -40,9 +41,10 @@ def mundo(monkeypatch):
             if "REGEXP" in sql:
                 fs = [f for f in fs if rev._es_video(f)]
             return [{"unit_number": u} for u in sorted({f["unit_number"] for f in fs})]
-        if "FROM evidencias e WHERE e.unit_number=%s" in sql:
+        if "FROM evidencias e" in sql and "e.unit_number=%s" in sql:
             return [{**{k: f[k] for k in ("id", "unit_number", "nombre_archivo", "asignacion_id", "tipo")},
-                     "mime_type": None, "bytes": len(f["blob"] or b"")} for f in sorted(m.pendientes(p[0]), key=lambda f: f["id"])]
+                     "mime_type": None, "seccion": f.get("seccion"), "actividad": f.get("actividad"),
+                     "bytes": len(f["blob"] or b"")} for f in sorted(m.pendientes(p[0]), key=lambda f: f["id"])]
         if sql.startswith("SELECT contenido FROM evidencias"):
             f = next(f for f in m.filas if f["id"] == p[0])
             return [{"contenido": f["blob"]}]
@@ -58,6 +60,9 @@ def mundo(monkeypatch):
     od = types.SimpleNamespace(GRAPH_BASE="https://g", TZ=None)
     od.carpeta_evidencia_unidad = lambda u: (m.carpetas_creadas.append(u), m.onedrive.setdefault(CARPETA, {}), CARPETA)[2]
     od._upload_with_retry = lambda fn, *a, **k: fn(*a, **k)
+    import secciones as _sec
+    od.subcarpeta_seccion = lambda act, s_: (f"{act.strip()}/{_sec.etiqueta(s_)}" if (_sec.etiqueta(s_) and _sec.aplica_a_actividad(act)) else "")
+    od._ensure_folder = lambda ruta: (m.carpetas_seccion.append(ruta), m.onedrive.setdefault(ruta, {}), ruta)[2]
 
     def upload_bytes(contenido, ruta, ct):
         carpeta, nombre = ruta.rsplit("/", 1)
@@ -65,7 +70,7 @@ def mundo(monkeypatch):
         m.subidas.append((ruta, len(contenido), "simple"))
         return {"id": f"ID-{nombre}", "webUrl": f"https://od/{nombre}"}
     od.upload_bytes = upload_bytes
-    od.tamano_item = lambda i: (1 if m.tamano_malo else len(m.onedrive[CARPETA][i[3:]]))
+    od.tamano_item = lambda i: (1 if m.tamano_malo else len(next(c[i[3:]] for c in m.onedrive.values() if i[3:] in c)))
     monkeypatch.setitem(sys.modules, "onedrive_service", od)
 
     def subir_trozos(od_, ruta_local, ruta, ct):
@@ -185,3 +190,41 @@ def test_subida_por_trozos_manda_rangos_correctos_y_no_carga_todo(monkeypatch, t
     monkeypatch.setattr(rev.requests, "put", lambda url, headers=None, data=None, timeout=0: puts.append((headers["Content-Range"], len(data))) or R({"id": "X"}))
     r = rev._subir_por_trozos(od, str(archivo), "carrier-transicold/Evidencias/a b.mp4", "video/mp4")
     assert puts == [("bytes 0-9/25", 10), ("bytes 10-19/25", 10), ("bytes 20-24/25", 5)] and r["id"] == "X"
+
+
+# ───────── carpetas por sección (Inspección / Evidencia) ─────────
+def foto_sec(i, nombre, seccion, actividad="Inspección", blob=b"x" * 10):
+    return {**foto(i, nombre, blob), "seccion": seccion, "actividad": actividad}
+
+
+def test_fotos_con_seccion_van_a_actividad_seccion_y_solo_se_crean_las_usadas(mundo):
+    mundo.filas = [foto_sec(1, "r1.jpg", "reefer"), foto_sec(2, "t1.jpg", "tanque"),
+                   foto_sec(3, "e1.jpg", "evaporador", "Evidencia"), foto(4, "sin.jpg")]
+    r = rev.respaldar_evidencias()
+    assert r["ok"] and r["subidos"] == 4
+    assert set(mundo.onedrive[f"{CARPETA}/Inspección/Reefer"]) == {"r1.jpg"}
+    assert set(mundo.onedrive[f"{CARPETA}/Inspección/Tanque"]) == {"t1.jpg"}
+    assert set(mundo.onedrive[f"{CARPETA}/Evidencia/Evaporador"]) == {"e1.jpg"}
+    assert set(mundo.onedrive[CARPETA]) == {"sin.jpg"}                      # sin sección: carpeta de siempre
+    assert not any("Blower" in c for c in mundo.onedrive)                    # sección sin evidencia: no hay carpeta
+
+
+def test_seccion_en_tarea_que_no_las_usa_se_ignora(mundo):
+    mundo.filas = [foto_sec(1, "a.jpg", "reefer", "PDI")]
+    rev.respaldar_evidencias()
+    assert set(mundo.onedrive[CARPETA]) == {"a.jpg"}
+
+
+def test_con_secciones_es_idempotente_y_no_duplica(mundo):
+    mundo.filas = [foto_sec(1, "r1.jpg", "reefer"), foto_sec(2, "r2.jpg", "reefer", "Evidencia")]
+    rev.respaldar_evidencias()
+    n = len(mundo.subidas)
+    r = rev.respaldar_evidencias()
+    assert len(mundo.subidas) == n and r["subidos"] == 0 and r["ya_respaldados"] == 2
+
+
+def test_foto_con_seccion_que_ya_estaba_plana_no_se_duplica(mundo):
+    mundo.filas = [foto_sec(1, "r1.jpg", "reefer")]
+    mundo.onedrive[CARPETA] = {"r1.jpg": b"x" * 10}                          # subida antes de existir las carpetas
+    r = rev.respaldar_evidencias()
+    assert r["subidos"] == 0 and r["ya_respaldados"] == 1 and f"{CARPETA}/Inspección/Reefer" not in mundo.onedrive

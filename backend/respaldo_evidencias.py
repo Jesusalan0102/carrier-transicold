@@ -179,10 +179,33 @@ def _unidades(solo_videos: bool, unidad: str | None) -> list:
 
 
 def _filas_unidad(unidad: str) -> list:
-    return execute_read(
-        "SELECT e.id, e.unit_number, e.nombre_archivo, e.asignacion_id, e.tipo, e.mime_type, "
-        "COALESCE(LENGTH(e.contenido),0) AS bytes "
-        f"FROM evidencias e WHERE e.unit_number=%s AND {_PENDIENTE} ORDER BY e.id", (unidad,)) or []
+    try:
+        return execute_read(
+            "SELECT e.id, e.unit_number, e.nombre_archivo, e.asignacion_id, e.tipo, e.mime_type, e.seccion, "
+            "a.actividad_id AS actividad, COALESCE(LENGTH(e.contenido),0) AS bytes "
+            "FROM evidencias e LEFT JOIN asignaciones a ON a.id=e.asignacion_id "
+            f"WHERE e.unit_number=%s AND {_PENDIENTE} ORDER BY e.id", (unidad,)) or []
+    except Exception as e:      # columna `seccion` aún no migrada: todo a la carpeta de la unidad, como antes
+        logger.warning(f"[respaldo-evidencias] sin columna seccion, carpeta plana: {e}")
+        return execute_read(
+            "SELECT e.id, e.unit_number, e.nombre_archivo, e.asignacion_id, e.tipo, e.mime_type, "
+            "COALESCE(LENGTH(e.contenido),0) AS bytes "
+            f"FROM evidencias e WHERE e.unit_number=%s AND {_PENDIENTE} ORDER BY e.id", (unidad,)) or []
+
+
+def _subcarpeta(od, fila: dict) -> str:
+    """'Inspección/Reefer' / 'Evidencia/Tanque' si la evidencia tiene sección; '' = carpeta de la unidad."""
+    return od.subcarpeta_seccion(fila.get("actividad"), fila.get("seccion"))
+
+
+def _listar_si_existe(od, carpeta: str) -> dict:
+    """Como _listar, pero una carpeta que aún no existe (sección sin evidencia subida) es simplemente vacía."""
+    try:
+        return _listar(od, carpeta)
+    except requests.HTTPError as e:
+        if getattr(e.response, "status_code", None) == 404:
+            return {}
+        raise
 
 
 # ── respaldo ──────────────────────────────────────────────────────────────
@@ -220,6 +243,8 @@ def respaldar_evidencias(aplicar: bool = True, solo_videos: bool = False,
             res["errores"].append({"unidad": u, "error": str(e)[:200]})
             continue
         usados: set = set()
+        listados = {carpeta: existentes}     # carpeta -> archivos que ya tiene
+        creadas = set()                      # subcarpetas de sección ya aseguradas en OneDrive
         for f in filas:
             res["revisados"] += 1
             esperado = int(f["bytes"] or 0) or ep.tamano_total(f["id"])
@@ -229,10 +254,23 @@ def respaldar_evidencias(aplicar: bool = True, solo_videos: bool = False,
                 res["errores"].append({"id": f["id"], "archivo": f.get("nombre_archivo"), "error": "sin contenido en la DB"})
                 continue
             ct = MIME.get(_ext(nombre), "application/octet-stream")
-            item = existentes.get(nombre.lower())
-            ruta_od = f"{carpeta}/{nombre}"
             tmp = None
             try:
+                sub = _subcarpeta(od, f)
+                destino = carpeta
+                if sub:
+                    destino = f"{carpeta}/{sub}"
+                    if destino not in listados:
+                        listados[destino] = _listar_si_existe(od, destino)
+                existentes_dest = listados.get(destino, existentes)
+                item = existentes_dest.get(nombre.lower())
+                if sub and not (item and item["size"] == esperado):
+                    # Antes de las secciones se subía plano a la carpeta de la unidad: si ya está igual ahí,
+                    # no se vuelve a subir (evita duplicados).
+                    plano = existentes.get(nombre.lower())
+                    if plano and plano["size"] == esperado:
+                        item = plano
+                ruta_od = f"{destino}/{nombre}"
                 if not (item and item["size"] == esperado):
                     if not aplicar:
                         res["por_subir"] += 1
@@ -241,6 +279,10 @@ def respaldar_evidencias(aplicar: bool = True, solo_videos: bool = False,
                     if sin_tiempo():
                         res["completo"] = False
                         break
+                    if sub and destino not in creadas:
+                        destino = od._upload_with_retry(od._ensure_folder, destino)   # solo existe si hay evidencia
+                        ruta_od = f"{destino}/{nombre}"
+                        creadas.add(destino)
                     tmp = tempfile.NamedTemporaryFile(prefix="evid_", delete=False)
                     tmp.close()
                     escritos = _volcar_a_disco(f, tmp.name)
@@ -255,7 +297,7 @@ def respaldar_evidencias(aplicar: bool = True, solo_videos: bool = False,
                     if not item["id"] or od.tamano_item(item["id"]) != esperado:
                         raise Exception("el tamaño en OneDrive no coincide; se conserva en la DB")
                     item["size"] = esperado
-                    existentes[nombre.lower()] = item
+                    existentes_dest[nombre.lower()] = item
                     res["subidos"] += 1
                     res["mb_subidos"] = round(res["mb_subidos"] + esperado / 1048576, 1)
                 else:

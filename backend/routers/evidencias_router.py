@@ -146,11 +146,14 @@ async def procesar_foto(file: UploadFile, unidad: str, tecnico: str, asignacion_
         onedrive_item_id = None
         onedrive_url = None
         contenido_a_guardar = contenido
+        # Carpeta de sección en OneDrive (Inspección/Reefer…): solo si la evidencia trae sección
+        subcarpeta = await run_in_threadpool(_subcarpeta_onedrive, asignacion_id, seccion) if seccion else ""
 
         if tipo == "video" and ONEDRIVE_ENABLED:
             try:
                 resultado_od = await run_in_threadpool(
-                    sync_video_evidencia, unidad, _nombre_unico_onedrive(file.filename, asignacion_id), contenido
+                    sync_video_evidencia, unidad, _nombre_unico_onedrive(file.filename, asignacion_id), contenido,
+                    subcarpeta=subcarpeta
                 )
                 onedrive_item_id = resultado_od.get("item_id") or None
                 onedrive_url = resultado_od.get("webUrl") or None
@@ -196,7 +199,7 @@ async def procesar_foto(file: UploadFile, unidad: str, tecnico: str, asignacion_
 
         # OneDrive en background para FOTOS (el video ya se subió arriba, síncrono)
         if ok and tipo == "foto" and ONEDRIVE_ENABLED:
-            asyncio.create_task(_sync_onedrive_bg(unidad, file.filename, contenido))
+            asyncio.create_task(_sync_onedrive_bg(unidad, file.filename, contenido, subcarpeta))
 
         if not ok:
             return {"filename": file.filename, "ok": False, "error": "No se pudo guardar en la base de datos"}
@@ -248,10 +251,24 @@ async def _guardar_grande_en_partes(filename, contenido, unidad, tecnico, asigna
         return {"filename": filename, "ok": False, "error": str(e)}
 
 
-async def _sync_onedrive_bg(unidad: str, filename: str, contenido: bytes):
+def _subcarpeta_onedrive(asignacion_id, seccion) -> str:
+    """'Inspección/Reefer' o 'Evidencia/Tanque' según la tarea y la sección; '' si no aplica o si falla
+    (en ese caso la evidencia va a la carpeta de siempre: nunca se pierde por esto)."""
+    try:
+        if asignacion_id is None:
+            return ""
+        info = sec.info_asignacion(int(asignacion_id))
+        from onedrive_service import subcarpeta_seccion
+        return subcarpeta_seccion(info["actividad"], seccion) if info else ""
+    except Exception as e:
+        logger.warning(f"[OneDrive] No se pudo calcular la carpeta de sección: {e}")
+        return ""
+
+
+async def _sync_onedrive_bg(unidad: str, filename: str, contenido: bytes, subcarpeta: str = ""):
     """Sincroniza con OneDrive sin bloquear la respuesta principal."""
     try:
-        await run_in_threadpool(sync_evidencia, unidad, filename, contenido)
+        await run_in_threadpool(sync_evidencia, unidad, filename, contenido, None, subcarpeta)
     except Exception as e:
         logger.warning(f"[OneDrive] No se pudo subir {filename}: {e}")
 

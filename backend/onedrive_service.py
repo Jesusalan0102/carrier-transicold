@@ -292,7 +292,17 @@ def sync_reporte_ticket(ticket_num: int, nombre_archivo: str, contenido: bytes) 
     return {"webUrl": web_url, "item_id": item_id}
 
 
-def sync_video_evidencia(unit_number: str, nombre_archivo: str, contenido: bytes, unit_meta: dict = None) -> dict:
+def subcarpeta_seccion(actividad, seccion) -> str:
+    """Subcarpeta dentro de la unidad para evidencias con sección: 'Inspección/Reefer', 'Evidencia/Tanque'…
+    Vacía (= carpeta de siempre) si no hay sección válida o la tarea no se divide en secciones."""
+    import secciones as sec
+    et = sec.etiqueta(seccion)
+    act = (actividad or "").strip()
+    return f"{act}/{et}" if (et and sec.aplica_a_actividad(act)) else ""
+
+
+def sync_video_evidencia(unit_number: str, nombre_archivo: str, contenido: bytes, unit_meta: dict = None,
+                         subcarpeta: str = "") -> dict:
     """
     Sube un VIDEO de evidencia a OneDrive y devuelve {'webUrl', 'item_id'}.
     A diferencia de sync_evidencia (fotos), esta función se llama de forma
@@ -320,6 +330,8 @@ def sync_video_evidencia(unit_number: str, nombre_archivo: str, contenido: bytes
     reefer_serial = (unit_meta.get("reefer_serial") or "").strip()
     subfolder_name = f"{unit_number}_{reefer_serial}" if reefer_serial else unit_number
     folder_path = f"{EVIDENCIAS_DIR}/{id_lote}/{subfolder_name}" if id_lote else f"{EVIDENCIAS_DIR}/{subfolder_name}"
+    if subcarpeta:
+        folder_path += f"/{subcarpeta.strip('/')}"
 
     real_folder_path = _upload_with_retry(_ensure_folder, folder_path)
 
@@ -339,7 +351,8 @@ def sync_video_evidencia(unit_number: str, nombre_archivo: str, contenido: bytes
     return {"webUrl": web_url, "item_id": item_id}
 
 
-def sync_evidencia(unit_number: str, nombre_archivo: str, contenido: bytes, unit_meta: dict = None) -> str:
+def sync_evidencia(unit_number: str, nombre_archivo: str, contenido: bytes, unit_meta: dict = None,
+                   subcarpeta: str = "") -> str:
     """
     Sube una foto de evidencia a OneDrive.
 
@@ -383,6 +396,8 @@ def sync_evidencia(unit_number: str, nombre_archivo: str, contenido: bytes, unit
         folder_path = f"{EVIDENCIAS_DIR}/{id_lote}/{subfolder_name}"
     else:
         folder_path = f"{EVIDENCIAS_DIR}/{subfolder_name}"
+    if subcarpeta:      # sección: <unidad>/Inspección/Reefer (solo se crea si hay evidencia de esa sección)
+        folder_path += f"/{subcarpeta.strip('/')}"
 
     # ── 3. Garantizar que la carpeta existe en OneDrive ───────────────────
     # IMPORTANTE: usar el path sanitizado que devuelve _ensure_folder,
