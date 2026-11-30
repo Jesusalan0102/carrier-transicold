@@ -166,3 +166,36 @@ def test_fotos_aplica_hijos_primero_y_solo_esas_tablas(monkeypatch):
     b = _prep_fotos(monkeypatch)
     r = pm.purgar_fotos(aplicar=True)
     assert r["ok"] and r["aplicado"] and b == ["evidencia_partes", "evidencias"]
+
+
+# ───────── modo manual con "ya tengo respaldo" ─────────
+def test_fotos_ya_respaldado_omite_onedrive_y_zip_pero_exige_respaldo_db(monkeypatch):
+    b = _prep_fotos(monkeypatch, sin_copia=99)
+    monkeypatch.setattr(pm, "respaldar_lo_que_se_borra", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no zip")))
+    r = pm.purgar_fotos(aplicar=True, ya_respaldado=True)
+    assert r["ok"] and b == ["evidencia_partes", "evidencias"]
+    b.clear()
+    monkeypatch.setattr(le, "respaldo_reciente", lambda *a, **k: False)
+    assert pm.purgar_fotos(aplicar=True, ya_respaldado=True)["ok"] is False and not b
+
+
+def test_todo_simula_por_defecto_y_bloquea_sin_confirmar(monkeypatch):
+    e = _Estado(); b = _preparar(monkeypatch, e, sin_copia=5)
+    assert pm.purgar_todo()["aplicado"] is False and not b
+    r = pm.purgar_todo(aplicar=True)
+    assert r["ok"] is False and "sin copia" in r["error"] and not b
+
+
+def test_todo_ya_respaldado_borra_en_orden_y_registra_corte(monkeypatch):
+    e = _Estado(); b = _preparar(monkeypatch, e, sin_copia=5)
+    r = pm.purgar_todo(aplicar=True, ya_respaldado=True)
+    assert r["ok"] and r["completo"] and b.index("evidencias") < b.index("asignaciones")
+    assert e.d[pm.CLAVE_ESTADO]["corte"] == str(pm.corte_mensual()) and e.d[pm.CLAVE_ESTADO]["completo"]
+    # la purga automática ya no repite este corte
+    e.d[pm.CLAVE_CONFIG] = {"activa": True}; b.clear()
+    assert pm.ejecutar_si_toca() == {"omitida": "ya aplicada para este corte"} and not b
+
+
+def test_todo_sin_respaldo_db_no_borra(monkeypatch):
+    e = _Estado(); b = _preparar(monkeypatch, e, respaldo=False)
+    assert pm.purgar_todo(aplicar=True, ya_respaldado=True)["ok"] is False and not b

@@ -344,10 +344,13 @@ def fotos_sin_respaldo(cur, corte):
     return contar(cur, "evidencias", f"{EV_VIEJAS} AND {_SIN_ENLACE} AND NOT {_ES_VIDEO}", (c, c))
 
 
-def purgar_fotos(aplicar: bool = False, corte: date | None = None) -> dict:
+def purgar_fotos(aplicar: bool = False, corte: date | None = None, ya_respaldado: bool = False,
+                 presupuesto_seg: float = PRESUPUESTO_SEG) -> dict:
     """Borra solo las FOTOS anteriores al corte (mes anterior + mes en curso intactos). aplicar=False simula.
     Con aplicar=True: exige respaldo bueno de la DB (36 h), fotos verificadas en OneDrive y sube antes un ZIP
-    con las filas que borra. Si algo falla no borra nada. No toca videos ni ninguna otra tabla."""
+    con las filas que borra. Si algo falla no borra nada. No toca videos ni ninguna otra tabla.
+    ya_respaldado=True: el admin confirma que ya tiene su propia copia; se omite la verificación de OneDrive y el
+    ZIP previo (el respaldo bueno de la DB de 36 h se sigue exigiendo). Se puede repetir hasta completo=true."""
     import liberar_espacio as le
     corte = corte or corte_mensual()
     conn, cur = _con()
@@ -363,12 +366,15 @@ def purgar_fotos(aplicar: bool = False, corte: date | None = None) -> dict:
             return res
         if not le.respaldo_reciente():
             return {**res, "ok": False, "error": "sin respaldo bueno de la base de datos en las últimas 36 h; no se borró nada"}
-        if sin:
-            return {**res, "ok": False, "error": f"{sin} foto(s) sin copia verificada en OneDrive; no se borró nada"}
-        resp = respaldar_lo_que_se_borra(corte, solo_fotos=True)
-        if not resp.get("ok"):
-            return {**res, "ok": False, "respaldo": resp, "error": "no se pudo respaldar lo que se iba a borrar; no se borró nada"}
-        hasta = time.time() + PRESUPUESTO_SEG
+        if ya_respaldado:
+            resp = {"ok": True, "archivo": None, "nota": "el admin confirmó tener su propio respaldo"}
+        else:
+            if sin:
+                return {**res, "ok": False, "error": f"{sin} foto(s) sin copia verificada en OneDrive; no se borró nada"}
+            resp = respaldar_lo_que_se_borra(corte, solo_fotos=True)
+            if not resp.get("ok"):
+                return {**res, "ok": False, "respaldo": resp, "error": "no se pudo respaldar lo que se iba a borrar; no se borró nada"}
+        hasta = time.time() + presupuesto_seg
         borradas, completo = {}, True
         for tabla, where, params in plan:
             borradas[tabla] = borrar_por_lotes(conn, cur, tabla, where, params, hasta)
@@ -385,6 +391,52 @@ def purgar_fotos(aplicar: bool = False, corte: date | None = None) -> dict:
         return r
     except Exception as e:
         logger.error(f"[purga-fotos] error: {e}")
+        return {"ok": False, "error": str(e)[:300]}
+    finally:
+        conn.close()
+
+
+def purgar_todo(aplicar: bool = False, corte: date | None = None, ya_respaldado: bool = False,
+                presupuesto_seg: float = PRESUPUESTO_SEG) -> dict:
+    """Ejecuta YA, a mano, la misma purga mensual (todas las tablas del plan) sin esperar a la noche ni al interruptor.
+    aplicar=False simula. Exige respaldo bueno de la DB (36 h). Con ya_respaldado=True el admin confirma tener su propia
+    copia: se omiten la verificación de OneDrive y el ZIP previo. Se repite hasta completo=true; al completar queda
+    registrado el corte, así que la purga automática lo salta hasta el siguiente corte."""
+    import liberar_espacio as le
+    corte = corte or corte_mensual()
+    conn, cur = _con()
+    try:
+        plan, omitidas = plan_valido(cur, construir_plan(corte))
+        conteo = {t: contar(cur, t, w, p) for t, w, p in plan}
+        res = {"ok": True, "corte": str(corte), "aplicado": False, "se_borrarian": {t: n for t, n in conteo.items() if n},
+               "total": sum(conteo.values()), "tablas_omitidas": [t for t, _ in omitidas]}
+        if not aplicar:
+            return res
+        if not le.respaldo_reciente():
+            return {**res, "ok": False, "error": "sin respaldo bueno de la base de datos en las últimas 36 h; no se borró nada"}
+        if not ya_respaldado:
+            sin = evidencias_sin_respaldo(cur, corte)
+            if sin:
+                return {**res, "ok": False, "error": f"{sin} foto(s)/video(s) sin copia en OneDrive; no se borró nada"}
+            resp = respaldar_lo_que_se_borra(corte)
+            if not resp.get("ok"):
+                return {**res, "ok": False, "respaldo": resp, "error": "no se pudo respaldar lo que se iba a borrar; no se borró nada"}
+        hasta = time.time() + presupuesto_seg
+        borradas, completo = {}, True
+        for tabla, where, params in plan:
+            borradas[tabla] = borrar_por_lotes(conn, cur, tabla, where, params, hasta)
+            if time.time() > hasta:
+                completo = False
+                break
+        r = {**res, "aplicado": True, "borradas": {t: n for t, n in borradas.items() if n}, "completo": completo,
+             "total_borradas": sum(borradas.values())}
+        if completo:
+            _guardar({"ok": True, "corte": str(corte), "borradas": r["total_borradas"], "completo": True,
+                      "motivo": "manual", "respaldo": {"ok": True, "manual": True}})
+        logger.info(f"[purga-manual] {r['borradas']} (corte {corte}, completo={completo})")
+        return r
+    except Exception as e:
+        logger.error(f"[purga-manual] error: {e}")
         return {"ok": False, "error": str(e)[:300]}
     finally:
         conn.close()

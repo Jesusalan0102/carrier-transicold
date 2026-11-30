@@ -114,10 +114,21 @@ def liberar_espacio_ahora(aplicar: bool = False, forzar: bool = False, dias_buff
 
 
 @router.post("/purga-mensual/fotos")
-def purga_mensual_fotos(aplicar: bool = False, current_user=Depends(verify_token)):
+def purga_mensual_fotos(aplicar: bool = False, ya_tengo_respaldo: bool = False, current_user=Depends(verify_token)):
     """Borra solo las fotos anteriores al corte (mes anterior + actual intactos). aplicar=false solo cuenta.
     Con aplicar=true exige respaldo reciente de la DB y fotos verificadas, y sube antes un ZIP de lo que borra."""
     if current_user["role"] != "admin":
         raise HTTPException(status_code=403, detail="Solo administradores")
     import purga_mensual as pm
-    return pm.purgar_fotos(aplicar=aplicar)
+    return pm.purgar_fotos(aplicar=aplicar, ya_respaldado=ya_tengo_respaldo, presupuesto_seg=80 if ya_tengo_respaldo else pm.PRESUPUESTO_SEG)
+
+
+@router.post("/purga-mensual/ejecutar-ahora")
+def purga_mensual_ejecutar_ahora(aplicar: bool = False, ya_tengo_respaldo: bool = False, current_user=Depends(verify_token)):
+    """Corre ya, a mano, la purga mensual completa. aplicar=false solo cuenta. ya_tengo_respaldo=true: el admin confirma
+    tener su propia copia (se omite la verificación de OneDrive y el ZIP previo). Tope de 80 s por llamada: repetir
+    hasta que `completo` sea true."""
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Solo administradores")
+    import purga_mensual as pm
+    return pm.purgar_todo(aplicar=aplicar, ya_respaldado=ya_tengo_respaldo, presupuesto_seg=80)
