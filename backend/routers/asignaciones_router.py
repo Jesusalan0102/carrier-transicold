@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from db import execute_read, execute_write
+from db import execute_read, execute_write, execute_write_with_id
 from auth import verify_token
 from models import AsignacionCreate, AsignacionUpdate, AsignacionTransferir
 from datetime import datetime
@@ -99,33 +99,88 @@ def crear_asignacion(asig: AsignacionCreate, current_user=Depends(verify_token))
     _notify("asignacion_nueva", {"tecnico": asig.tecnico, "unidad": asig.unidad})
     return {"mensaje": "Asignación creada"}
 
-# ── SOLICITAR (técnico pide aprobación) ────────────────────────────────────
+# ── TOMAR TAREA (el técnico se la asigna a sí mismo, sin esperar autorización) ──
+# Antes el técnico "solicitaba" y un admin/líder tenía que aprobar. Ahora la tarea queda
+# directamente en 'pendiente' a nombre del técnico que la toma. La asignación manual del
+# admin/líder (POST /api/asignaciones/) sigue funcionando igual, y puede reasignar después.
+_ETIQUETAS_ACTIVA = {
+    "solicitado": "con una solicitud pendiente de aprobación",
+    "pendiente":  "pendiente de iniciar",
+    "en_proceso": "en proceso",
+}
+
+def _autoasignar(asig: AsignacionCreate, current_user: dict):
+    if current_user["role"] == "visor":
+        raise HTTPException(status_code=403, detail="Los visores no pueden tomar tareas")
+    # Siempre a nombre de quien hace la petición: el campo `tecnico` del body se ignora,
+    # así nadie puede asignarle una tarea a otra persona por esta vía.
+    tecnico = current_user["username"]
+    unidad = (asig.unidad or "").strip()
+    actividad = (asig.actividad_id or "").strip()
+    if not unidad or not actividad:
+        raise HTTPException(status_code=400, detail="Selecciona unidad y actividad")
+
+    completada = execute_read(
+        "SELECT tecnico FROM asignaciones WHERE unidad=%s AND actividad_id=%s AND estado='completada' LIMIT 1",
+        (unidad, actividad)
+    )
+    if completada:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Esta actividad ya fue completada en la unidad {unidad} (por {completada[0]['tecnico']}). "
+                   "Si hay que repetirla, pide a un administrador o líder que la asigne."
+        )
+
+    # Inserción ATÓMICA: se crea solo si no existe ya una tarea activa (de cualquier técnico)
+    # para esa unidad+actividad. Si dos técnicos la toman al mismo tiempo, solo uno gana.
+    nuevo_id = execute_write_with_id(
+        "INSERT INTO asignaciones (unidad, actividad_id, tecnico, estado, fecha_asignacion) "
+        "SELECT %s, %s, %s, 'pendiente', %s FROM DUAL WHERE NOT EXISTS ("
+        "  SELECT 1 FROM asignaciones WHERE unidad=%s AND actividad_id=%s "
+        "  AND estado IN ('solicitado','pendiente','en_proceso'))",
+        (unidad, actividad, tecnico, datetime.now(TZ), unidad, actividad)
+    )
+    if not nuevo_id:
+        activa = execute_read(
+            "SELECT tecnico, estado FROM asignaciones WHERE unidad=%s AND actividad_id=%s "
+            "AND estado IN ('solicitado','pendiente','en_proceso') LIMIT 1",
+            (unidad, actividad)
+        )
+        if not activa:
+            raise HTTPException(status_code=409, detail="No se pudo tomar la tarea, intenta de nuevo")
+        etiqueta = _ETIQUETAS_ACTIVA.get(activa[0]["estado"], activa[0]["estado"])
+        if activa[0]["tecnico"] == tecnico:
+            raise HTTPException(status_code=400, detail=f"Ya tienes esta actividad registrada ({etiqueta})")
+        raise HTTPException(
+            status_code=409,
+            detail=f"Esta actividad ya está asignada a {activa[0]['tecnico']} ({etiqueta})"
+        )
+
+    # Rastro de auditoría (misma tabla de comentarios que usa la transferencia por QR)
+    execute_write(
+        "INSERT INTO comentarios_actividades (asignacion_id, tecnico, comentario) VALUES (%s,%s,%s)",
+        (nuevo_id, tecnico, f"Actividad tomada por {tecnico} (autoasignación)")
+    )
+    # Aviso push solo a admins/líderes (no a todos los técnicos)
+    try:
+        jefes = [u["username"] for u in execute_read(
+            "SELECT username FROM users WHERE role IN ('admin','lider')")]
+    except Exception:
+        jefes = []
+    _notify("actividad_tomada", {"tecnico": tecnico, "unidad": unidad, "asignacion_id": nuevo_id,
+                                 "usernames": jefes} if jefes else
+            {"tecnico": tecnico, "unidad": unidad, "asignacion_id": nuevo_id})
+    return {"mensaje": "Tarea asignada, ya está en Mis tareas", "id": nuevo_id}
+
+@router.post("/tomar")
+def tomar_actividad(asig: AsignacionCreate, current_user=Depends(verify_token)):
+    return _autoasignar(asig, current_user)
+
+# Alias del endpoint anterior: apps/PWA con la versión vieja en caché siguen funcionando,
+# pero ya no generan solicitudes pendientes de aprobación.
 @router.post("/solicitar")
 def solicitar_actividad(asig: AsignacionCreate, current_user=Depends(verify_token)):
-    tecnico = current_user["username"]
-    # Validar si ya tiene esa actividad activa
-    activa = execute_read(
-        "SELECT id, estado FROM asignaciones WHERE tecnico=%s AND unidad=%s AND actividad_id=%s "
-        "AND estado IN ('solicitado','pendiente','en_proceso')",
-        (tecnico, asig.unidad, asig.actividad_id)
-    )
-    if activa:
-        estado_act = activa[0]["estado"]
-        etiquetas = {
-            "solicitado": "esperando aprobación del administrador",
-            "pendiente":  "pendiente de iniciar",
-            "en_proceso": "actualmente en proceso",
-        }
-        raise HTTPException(
-            status_code=400,
-            detail=f"Ya tienes esta actividad registrada ({etiquetas.get(estado_act, estado_act)})"
-        )
-    execute_write(
-        "INSERT INTO asignaciones (unidad, actividad_id, tecnico, estado, fecha_asignacion) VALUES (%s,%s,%s,'solicitado',%s)",
-        (asig.unidad, asig.actividad_id, tecnico, datetime.now(TZ))
-    )
-    _notify("solicitud_nueva", {"tecnico": tecnico, "unidad": asig.unidad})
-    return {"mensaje": "Solicitud enviada, pendiente de aprobación"}
+    return _autoasignar(asig, current_user)
 
 # ── APROBAR (admin o líder) ─────────────────────────────────────────────────
 @router.post("/{asig_id}/aprobar")

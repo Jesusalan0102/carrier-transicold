@@ -470,7 +470,7 @@ def pagina_con_menu(titulo: str, contenido: str, pagina_activa: str = "", extra_
                 ];
                 const techMenu = [
                     {{ href: '/app/mis-tareas', icon: 'target-arrow', label: 'Mis tareas' }},
-                    {{ href: '/app/solicitud', icon: 'bell-plus', label: 'Nueva solicitud' }},
+                    {{ href: '/app/solicitud', icon: 'playlist-add', label: 'Tomar tarea' }},
                     {{ href: '/app/mis-tickets', icon: 'ticket', label: 'Mis tickets' }},
                     {{ href: '/app/checkin', icon: 'map-pin', label: 'Registrar asistencia' }},
                     {{ href: '/app/juegos', icon: 'device-gamepad-2', label: 'Juegos' }},
@@ -667,6 +667,7 @@ def pagina_con_menu(titulo: str, contenido: str, pagina_activa: str = "", extra_
             const _SOUNDS = {{
                 solicitud_nueva:      function(){{ _playTone([660,880],0.15,'sine',0.4); }},
                 asignacion_nueva:     function(){{ _playTone([523,659,784],0.14,'triangle',0.35); }},
+                actividad_tomada:     function(){{ _playTone([587,740],0.14,'triangle',0.3); }},
                 solicitud_aprobada:   function(){{ _playTone([784,988,1047],0.13,'sine',0.3); }},
                 actividad_iniciada:   function(){{ _playTone([440,554],0.16,'triangle',0.3); }},
                 actividad_pausada:    function(){{ _playTone([554,440],0.16,'triangle',0.3); }},
@@ -678,6 +679,7 @@ def pagina_con_menu(titulo: str, contenido: str, pagina_activa: str = "", extra_
             const _LABELS = {{
                 solicitud_nueva:      'Solicitud de actividad',
                 asignacion_nueva:     'Actividad asignada',
+                actividad_tomada:     'Un técnico tomó una actividad',
                 solicitud_aprobada:   'Solicitud aprobada',
                 actividad_iniciada:   'Actividad iniciada',
                 actividad_pausada:    'Actividad pausada',
@@ -687,7 +689,7 @@ def pagina_con_menu(titulo: str, contenido: str, pagina_activa: str = "", extra_
                 horario_actualizado:  'Tu horario fue actualizado',
             }};
             const _ICONS = {{
-                solicitud_nueva:'&#x1F4CB;', asignacion_nueva:'&#x2705;',
+                solicitud_nueva:'&#x1F4CB;', asignacion_nueva:'&#x2705;', actividad_tomada:'&#x1F64B;',
                 solicitud_aprobada:'&#x1F44D;', actividad_iniciada:'&#x25B6;&#xFE0F;',
                 actividad_pausada:'&#x23F8;&#xFE0F;',
                 actividad_completada:'&#x1F3C1;', ticket_nuevo:'&#x1F3AB;',
@@ -7302,7 +7304,7 @@ async def mis_tareas():
     return HTMLResponse(content=pagina_con_menu("Mis Tareas", contenido, "mis-tareas", icono="target-arrow"))
 
 # ------------------------------------------------------------
-# NUEVA SOLICITUD
+# TOMAR TAREA (autoasignación del técnico)
 # ------------------------------------------------------------
 @router.get("/app/solicitud", response_class=HTMLResponse)
 async def solicitud():
@@ -7310,10 +7312,10 @@ async def solicitud():
     <form id="solicitudForm">
         <select id="unidad" required><option value="">Unidad</option></select>
         <select id="actividad" required><option value="">Actividad</option></select>
-        <button type="submit" class="btn-primary">📤 Enviar Solicitud</button>
+        <button type="submit" class="btn-primary">✋ Tomar tarea</button>
         <div id="msgSolicitud" style="font-size:0.85rem;"></div>
     </form>
-    <div class="section-title">📋 Mis Solicitudes Recientes</div>
+    <div class="section-title">📋 Mis tareas recientes</div>
     <div id="historialSolicitudes" style="margin-top:16px;"></div>
     <script>
         const fetchAuth = window.fetchAuth, username = window.username;
@@ -7326,24 +7328,21 @@ async def solicitud():
             const histRes = await fetchAuth('/api/asignaciones/?tecnico=' + username + '&limit=20'); const historial = await histRes.json();
             let hHtml = '';
             if (Array.isArray(historial)) historial.forEach(h => { const color = h.estado === 'solicitado' ? '#fef9c3' : h.estado === 'pendiente' ? '#fff7ed' : h.estado === 'en_proceso' ? '#eff6ff' : '#f0fdf4'; const borderColor = h.estado === 'solicitado' ? '#854d0e' : h.estado === 'pendiente' ? '#9a3412' : h.estado === 'en_proceso' ? '#1e40af' : '#166534'; hHtml += `<div style="background:${color};border-left:4px solid ${borderColor};padding:10px 16px;margin-bottom:6px;border-radius:8px;"><b>${h.actividad_id}</b> — Unidad: ${h.unidad} · ${h.estado}</div>`; });
-            document.getElementById('historialSolicitudes').innerHTML = hHtml || '<p>Sin solicitudes recientes.</p>';
+            document.getElementById('historialSolicitudes').innerHTML = hHtml || '<p>Aún no has tomado tareas.</p>';
         }
         document.getElementById('solicitudForm').addEventListener('submit', async (e) => {
             e.preventDefault(); const unidad = document.getElementById('unidad').value, actividad = document.getElementById('actividad').value;
             if (!unidad || !actividad) return alert('Selecciona unidad y actividad');
-            const msgDiv = document.getElementById('msgSolicitud'); msgDiv.innerHTML = '<p style="color:var(--carrier-warn);">Verificando...</p>';
-            const res = await fetchAuth('/api/asignaciones/?estado=solicitado,pendiente,en_proceso');
-            if (!res.ok) { msgDiv.innerHTML = '<p style="color:var(--carrier-danger);">Error al verificar.</p>'; return; }
-            const todas = await res.json(); const activa = todas.find(a => a.unidad === unidad && a.actividad_id === actividad);
-            if (activa) { msgDiv.innerHTML = `<p style="color:var(--carrier-danger);">Ya existe una tarea activa para esta combinación (técnico: ${activa.tecnico}). Solo un administrador puede autorizarla.</p>`; return; }
-            const crearRes = await fetchAuth('/api/asignaciones/solicitar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unidad, actividad_id: actividad, tecnico: username }) });
-            if (!crearRes.ok) { const err = await crearRes.json(); msgDiv.innerHTML = `<p style="color:var(--carrier-danger);">${err.detail || 'Error al enviar solicitud'}</p>`; return; }
-            msgDiv.innerHTML = '<p style="color:var(--carrier-success);">Solicitud enviada correctamente.</p>'; cargarOpciones();
+            const msgDiv = document.getElementById('msgSolicitud'); msgDiv.innerHTML = '<p style="color:var(--carrier-warn);">Asignando...</p>';
+            // El servidor valida duplicados/completadas y asigna de forma atómica.
+            const crearRes = await fetchAuth('/api/asignaciones/tomar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unidad, actividad_id: actividad, tecnico: username }) });
+            if (!crearRes.ok) { let d = 'No se pudo tomar la tarea'; try { d = (await crearRes.json()).detail || d; } catch (_) {} msgDiv.innerHTML = `<p style="color:var(--carrier-danger);">${d}</p>`; cargarOpciones(); return; }
+            msgDiv.innerHTML = '<p style="color:var(--carrier-success);">✅ Tarea asignada. Ya aparece en <a href="/app/mis-tareas">Mis tareas</a>.</p>'; cargarOpciones();
         });
         cargarOpciones();
     </script>
     """
-    return HTMLResponse(content=pagina_con_menu("Nueva Solicitud", contenido, "solicitud", icono="bell-plus"))
+    return HTMLResponse(content=pagina_con_menu("Tomar tarea", contenido, "solicitud", icono="playlist-add"))
 
 # ------------------------------------------------------------
 # MIS TICKETS

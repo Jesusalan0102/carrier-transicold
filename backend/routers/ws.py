@@ -45,6 +45,7 @@ manager = ConnectionManager()
 _PUSH_LABELS = {
     "solicitud_nueva":      ("📋 Solicitud de actividad",  "Un técnico solicitó una actividad"),
     "asignacion_nueva":     ("✅ Actividad asignada",       "Se asignó una nueva actividad"),
+    "actividad_tomada":     ("🙋 Actividad tomada",         "Un técnico tomó una actividad"),
     "solicitud_aprobada":   ("👍 Solicitud aprobada",       "Tu solicitud fue aprobada"),
     "actividad_iniciada":   ("▶️ Actividad iniciada",      "Un técnico inició una actividad"),
     "actividad_completada": ("🏁 Actividad completada",    "Una actividad fue completada"),
