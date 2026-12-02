@@ -6,6 +6,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 import corriendo_tracking
 import asyncio
+import os
 TZ = ZoneInfo("America/Tijuana")
 
 def _notify(event: str, payload: dict = None):
@@ -103,6 +104,13 @@ def crear_asignacion(asig: AsignacionCreate, current_user=Depends(verify_token))
 # Antes el técnico "solicitaba" y un admin/líder tenía que aprobar. Ahora la tarea queda
 # directamente en 'pendiente' a nombre del técnico que la toma. La asignación manual del
 # admin/líder (POST /api/asignaciones/) sigue funcionando igual, y puede reasignar después.
+# Máximo de tareas activas (pendiente + en proceso) que un técnico puede tener al autoasignarse.
+# Configurable con la variable de entorno MAX_TAREAS_ACTIVAS_TECNICO; 0 = sin límite.
+# El admin/líder puede seguir asignando más con la asignación directa.
+MAX_TAREAS_ACTIVAS = int(os.getenv("MAX_TAREAS_ACTIVAS_TECNICO", "10"))
+# Marca que se guarda en el comentario de auditoría para saber qué tareas se tomó el propio técnico
+_MARCA_AUTOASIGNACION = "(autoasignación)"
+
 _ETIQUETAS_ACTIVA = {
     "solicitado": "con una solicitud pendiente de aprobación",
     "pendiente":  "pendiente de iniciar",
@@ -131,6 +139,19 @@ def _autoasignar(asig: AsignacionCreate, current_user: dict):
                    "Si hay que repetirla, pide a un administrador o líder que la asigne."
         )
 
+    if MAX_TAREAS_ACTIVAS > 0:
+        n = execute_read(
+            "SELECT COUNT(*) AS n FROM asignaciones WHERE tecnico=%s AND estado IN ('pendiente','en_proceso')",
+            (tecnico,)
+        )
+        activas = int(n[0]["n"]) if n else 0
+        if activas >= MAX_TAREAS_ACTIVAS:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Ya tienes {activas} tareas activas (el límite es {MAX_TAREAS_ACTIVAS}). "
+                       "Termina o suelta alguna antes de tomar otra."
+            )
+
     # Inserción ATÓMICA: se crea solo si no existe ya una tarea activa (de cualquier técnico)
     # para esa unidad+actividad. Si dos técnicos la toman al mismo tiempo, solo uno gana.
     nuevo_id = execute_write_with_id(
@@ -156,10 +177,25 @@ def _autoasignar(asig: AsignacionCreate, current_user: dict):
             detail=f"Esta actividad ya está asignada a {activa[0]['tecnico']} ({etiqueta})"
         )
 
+    # Arbitraje post-inserción, independiente del motor de BD: en TiDB (aislamiento por instantáneas) dos
+    # transacciones simultáneas podrían haber pasado el NOT EXISTS a la vez. Si hay otra tarea activa con id
+    # menor para esta unidad+actividad, esa gana y la nuestra se retira (todos coinciden en el mismo criterio).
+    rivales = execute_read(
+        "SELECT id, tecnico FROM asignaciones WHERE unidad=%s AND actividad_id=%s "
+        "AND estado IN ('solicitado','pendiente','en_proceso') ORDER BY id ASC LIMIT 1",
+        (unidad, actividad)
+    )
+    if rivales and rivales[0]["id"] != nuevo_id:
+        execute_write("DELETE FROM asignaciones WHERE id=%s AND tecnico=%s AND estado='pendiente'", (nuevo_id, tecnico))
+        raise HTTPException(
+            status_code=409,
+            detail=f"Esta actividad ya está asignada a {rivales[0]['tecnico']}"
+        )
+
     # Rastro de auditoría (misma tabla de comentarios que usa la transferencia por QR)
     execute_write(
         "INSERT INTO comentarios_actividades (asignacion_id, tecnico, comentario) VALUES (%s,%s,%s)",
-        (nuevo_id, tecnico, f"Actividad tomada por {tecnico} (autoasignación)")
+        (nuevo_id, tecnico, f"Actividad tomada por {tecnico} {_MARCA_AUTOASIGNACION}")
     )
     # Aviso push solo a admins/líderes (no a todos los técnicos)
     try:
@@ -182,6 +218,74 @@ def tomar_actividad(asig: AsignacionCreate, current_user=Depends(verify_token)):
 def solicitar_actividad(asig: AsignacionCreate, current_user=Depends(verify_token)):
     return _autoasignar(asig, current_user)
 
+# ── DISPONIBILIDAD (pantalla "Tomar tarea": qué está ocupado en una unidad, mi carga y qué puedo soltar) ──
+def _soltables(tecnico: str, asig_id: int = None) -> list:
+    """Tareas pendientes del técnico que se tomó él mismo y que no tienen avance
+    (ni evidencias ni otros comentarios), por lo que puede devolverlas al pool."""
+    sql = (
+        "SELECT a.id FROM asignaciones a WHERE a.tecnico=%s AND a.estado='pendiente' "
+        "AND (SELECT COUNT(*) FROM comentarios_actividades c WHERE c.asignacion_id=a.id) = 1 "
+        "AND EXISTS (SELECT 1 FROM comentarios_actividades c WHERE c.asignacion_id=a.id AND c.comentario LIKE %s) "
+        "AND NOT EXISTS (SELECT 1 FROM evidencias e WHERE e.asignacion_id=a.id)"
+    )
+    params = [tecnico, f"%{_MARCA_AUTOASIGNACION}%"]
+    if asig_id is not None:
+        sql += " AND a.id=%s"
+        params.append(asig_id)
+    return [r["id"] for r in execute_read(sql, tuple(params))]
+
+@router.get("/disponibilidad")
+def disponibilidad(unidad: str = "", current_user=Depends(verify_token)):
+    unidad = (unidad or "").strip()
+    ocupadas = []
+    if unidad:
+        ocupadas = execute_read(
+            "SELECT actividad_id, estado, tecnico FROM asignaciones "
+            "WHERE unidad=%s AND estado IN ('solicitado','pendiente','en_proceso','completada')",
+            (unidad,)
+        )
+    n = execute_read(
+        "SELECT COUNT(*) AS n FROM asignaciones WHERE tecnico=%s AND estado IN ('pendiente','en_proceso')",
+        (current_user["username"],)
+    )
+    return {
+        "ocupadas": ocupadas,
+        "mis_activas": int(n[0]["n"]) if n else 0,
+        "limite": MAX_TAREAS_ACTIVAS,
+        "soltables": _soltables(current_user["username"]),
+    }
+
+# ── SOLTAR TAREA (el técnico devuelve al pool una tarea que se tomó y aún no trabaja) ──
+@router.post("/{asig_id}/soltar")
+def soltar(asig_id: int, current_user=Depends(verify_token)):
+    rows = execute_read("SELECT unidad, actividad_id, tecnico, estado FROM asignaciones WHERE id=%s", (asig_id,))
+    if not rows:
+        raise HTTPException(status_code=404, detail="Asignación no encontrada")
+    asig = rows[0]
+    if asig["tecnico"] != current_user["username"]:
+        raise HTTPException(status_code=403, detail="Solo puedes soltar tus propias tareas")
+    if asig["estado"] == "en_proceso":
+        raise HTTPException(status_code=400, detail="Esta tarea está en proceso: páusala o finalízala")
+    if asig["estado"] != "pendiente":
+        raise HTTPException(status_code=400, detail="Solo se pueden soltar tareas pendientes")
+    if asig_id not in _soltables(current_user["username"], asig_id):
+        raise HTTPException(
+            status_code=409,
+            detail="Esta tarea no se puede soltar porque la asignó un administrador o líder, o ya tiene avance "
+                   "(evidencias o comentarios). Pide a un administrador o líder que la reasigne."
+        )
+    # Borrado condicionado: si en ese instante la iniciaron o la reasignaron, no se borra nada
+    borradas = execute_write(
+        "DELETE FROM asignaciones WHERE id=%s AND estado='pendiente' AND tecnico=%s",
+        (asig_id, current_user["username"])
+    )
+    if not borradas:
+        raise HTTPException(status_code=409, detail="La tarea cambió de estado; actualiza la pantalla")
+    execute_write("DELETE FROM comentarios_actividades WHERE asignacion_id=%s", (asig_id,))
+    # Evento solo por WebSocket (sin push): las pantallas abiertas se refrescan solas
+    _notify("actividad_soltada", {"asignacion_id": asig_id, "unidad": asig["unidad"]})
+    return {"mensaje": "Tarea liberada, ya está disponible para otros técnicos"}
+
 # ── APROBAR (admin o líder) ─────────────────────────────────────────────────
 @router.post("/{asig_id}/aprobar")
 def aprobar(asig_id: int, current_user=Depends(verify_token)):
@@ -197,6 +301,7 @@ def rechazar(asig_id: int, current_user=Depends(verify_token)):
     if current_user["role"] not in ("admin", "lider"):
         raise HTTPException(status_code=403, detail="Solo administradores o líderes")
     execute_write("DELETE FROM asignaciones WHERE id=%s", (asig_id,))
+    _notify("asignacion_eliminada", {"asignacion_id": asig_id})
     return {"mensaje": "Solicitud rechazada y eliminada"}
 
 # ── INICIAR (técnico) ──────────────────────────────────────────────────────
@@ -391,4 +496,5 @@ def eliminar_asignacion(asig_id: int, current_user=Depends(verify_token)):
         raise HTTPException(status_code=403, detail="Solo administradores o líderes")
     execute_write("DELETE FROM comentarios_actividades WHERE asignacion_id=%s", (asig_id,))
     execute_write("DELETE FROM asignaciones WHERE id=%s", (asig_id,))
+    _notify("asignacion_eliminada", {"asignacion_id": asig_id})
     return {"mensaje": "Asignación eliminada"}

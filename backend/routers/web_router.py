@@ -735,6 +735,8 @@ def pagina_con_menu(titulo: str, contenido: str, pagina_activa: str = "", extra_
                         try {{
                             const d = JSON.parse(ev.data);
                             if (!d.type || d.type === 'status') return;
+                            // Aviso genérico para que cada pantalla pueda refrescarse sola (ej. "Tomar tarea")
+                            try {{ window.dispatchEvent(new CustomEvent('ws-evento', {{ detail: d }})); }} catch(_) {{}}
 
                             // "horario_actualizado" es dirigido: solo interesa a los
                             // técnicos afectados (payload.usernames) o al admin que lo
@@ -753,6 +755,9 @@ def pagina_con_menu(titulo: str, contenido: str, pagina_activa: str = "", extra_
                                 }}
                                 return;
                             }}
+
+                            // El aviso de "actividad tomada" solo le interesa a admin/líder, no a los demás técnicos
+                            if (d.type === 'actividad_tomada' && window.role !== 'admin' && window.role !== 'lider') return;
 
                             if (_SOUNDS[d.type]) {{
                                 _SOUNDS[d.type]();
@@ -7312,6 +7317,7 @@ async def solicitud():
     <form id="solicitudForm">
         <select id="unidad" required><option value="">Unidad</option></select>
         <select id="actividad" required><option value="">Actividad</option></select>
+        <div id="infoLimite" style="font-size:0.82rem;margin:6px 0;opacity:.85;"></div>
         <button type="submit" class="btn-primary">✋ Tomar tarea</button>
         <div id="msgSolicitud" style="font-size:0.85rem;"></div>
     </form>
@@ -7319,27 +7325,90 @@ async def solicitud():
     <div id="historialSolicitudes" style="margin-top:16px;"></div>
     <script>
         const fetchAuth = window.fetchAuth, username = window.username;
-        document.getElementById('unidad').addEventListener('change', () => document.getElementById('msgSolicitud').innerHTML = '');
-        document.getElementById('actividad').addEventListener('change', () => document.getElementById('msgSolicitud').innerHTML = '');
-        async function cargarOpciones() {
-            const unidadesRes = await fetchAuth('/api/unidades/'); const unidades = await unidadesRes.json();
-            document.getElementById('unidad').innerHTML = '<option value="">Unidad</option>' + (Array.isArray(unidades) ? unidades.map(u => `<option value="${u.unit_number}">${u.unit_number} (${u.id_lote})</option>`).join('') : '');
-            document.getElementById('actividad').innerHTML = '<option value="">Actividad</option>' + ['Cableado','Programación','Soldadura','Check de fugas','Vacío','Cerrado','Pre-viaje','Horas Corridas','Standby','GPS','Corriendo','Inspección','Accesorios','Toma de Valores','Evidencia','Toma de Series','Extra Eléctrico','Extra Soldador','Retrabajo Eléctrico','Retrabajo Soldador','Video de liberación'].map(a => `<option value="${a}">${a}</option>`).join('');
+        const ACTIVIDADES = ['Cableado','Programación','Soldadura','Check de fugas','Vacío','Cerrado','Pre-viaje','Horas Corridas','Standby','GPS','Corriendo','Inspección','Accesorios','Toma de Valores','Evidencia','Toma de Series','Extra Eléctrico','Extra Soldador','Retrabajo Eléctrico','Retrabajo Soldador','Video de liberación'];
+        const ETQ = { solicitado: 'solicitud pendiente', pendiente: 'pendiente', en_proceso: 'en proceso', completada: 'completada' };
+        const selUnidad = document.getElementById('unidad'), selActividad = document.getElementById('actividad');
+        const msgDiv = document.getElementById('msgSolicitud'), infoDiv = document.getElementById('infoLimite');
+        const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        let _soltables = [], _htmlActividades = null;
+
+        async function cargarUnidades() {
+            const res = await fetchAuth('/api/unidades/'); const unidades = await res.json();
+            const actual = selUnidad.value;
+            selUnidad.innerHTML = '<option value="">Unidad</option>' + (Array.isArray(unidades) ? unidades.map(u => `<option value="${esc(u.unit_number)}">${esc(u.unit_number)} (${esc(u.id_lote)})</option>`).join('') : '');
+            selUnidad.value = actual;
+        }
+
+        // Marca como no disponibles las actividades que ya tiene alguien (o ya se completaron) en la unidad elegida
+        async function refrescarActividades() {
+            let d = { ocupadas: [], soltables: [], mis_activas: 0, limite: 0 };
+            try { const r = await fetchAuth('/api/asignaciones/disponibilidad?unidad=' + encodeURIComponent(selUnidad.value)); if (r.ok) d = await r.json(); } catch (_) {}
+            _soltables = d.soltables || [];
+            const porAct = {};
+            (d.ocupadas || []).forEach(o => { if (!porAct[o.actividad_id] || o.estado !== 'completada') porAct[o.actividad_id] = o; });
+            const html = '<option value="">Actividad</option>' + ACTIVIDADES.map(a => {
+                const o = porAct[a];
+                if (!o) return `<option value="${esc(a)}">${esc(a)}</option>`;
+                const quien = o.tecnico === username ? 'tú' : o.tecnico;
+                const txt = o.estado === 'completada' ? `completada por ${quien}` : `${quien} · ${ETQ[o.estado] || o.estado}`;
+                return `<option value="${esc(a)}" disabled>${esc(a)} — ${esc(txt)}</option>`;
+            }).join('');
+            if (html !== _htmlActividades) {
+                const actual = selActividad.value;
+                selActividad.innerHTML = html; _htmlActividades = html;
+                selActividad.value = actual;
+            }
+            if (d.limite > 0) {
+                infoDiv.textContent = `Tareas activas: ${d.mis_activas} de ${d.limite}`;
+                infoDiv.style.color = d.mis_activas >= d.limite ? 'var(--carrier-danger)' : '';
+            } else { infoDiv.textContent = ''; }
+        }
+
+        async function cargarHistorial() {
             const histRes = await fetchAuth('/api/asignaciones/?tecnico=' + username + '&limit=20'); const historial = await histRes.json();
             let hHtml = '';
-            if (Array.isArray(historial)) historial.forEach(h => { const color = h.estado === 'solicitado' ? '#fef9c3' : h.estado === 'pendiente' ? '#fff7ed' : h.estado === 'en_proceso' ? '#eff6ff' : '#f0fdf4'; const borderColor = h.estado === 'solicitado' ? '#854d0e' : h.estado === 'pendiente' ? '#9a3412' : h.estado === 'en_proceso' ? '#1e40af' : '#166534'; hHtml += `<div style="background:${color};border-left:4px solid ${borderColor};padding:10px 16px;margin-bottom:6px;border-radius:8px;"><b>${h.actividad_id}</b> — Unidad: ${h.unidad} · ${h.estado}</div>`; });
+            if (Array.isArray(historial)) historial.forEach(h => {
+                const color = h.estado === 'solicitado' ? '#fef9c3' : h.estado === 'pendiente' ? '#fff7ed' : h.estado === 'en_proceso' ? '#eff6ff' : '#f0fdf4';
+                const borderColor = h.estado === 'solicitado' ? '#854d0e' : h.estado === 'pendiente' ? '#9a3412' : h.estado === 'en_proceso' ? '#1e40af' : '#166534';
+                const btn = _soltables.indexOf(h.id) !== -1 ? `<button type="button" class="btn-primary" style="padding:4px 10px;font-size:.8rem;" onclick="soltarTarea(${h.id})">↩️ Soltar</button>` : '';
+                hHtml += `<div style="background:${color};border-left:4px solid ${borderColor};padding:10px 16px;margin-bottom:6px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;"><span><b>${esc(h.actividad_id)}</b> — Unidad: ${esc(h.unidad)} · ${esc(h.estado)}</span>${btn}</div>`;
+            });
             document.getElementById('historialSolicitudes').innerHTML = hHtml || '<p>Aún no has tomado tareas.</p>';
         }
+
+        async function refrescarTodo() { await refrescarActividades(); await cargarHistorial(); }
+
+        async function soltarTarea(id) {
+            if (!confirm('¿Soltar esta tarea? Quedará disponible para que otro técnico la tome.')) return;
+            const r = await fetchAuth('/api/asignaciones/' + id + '/soltar', { method: 'POST' });
+            if (!r.ok) { let d = 'No se pudo soltar la tarea'; try { d = (await r.json()).detail || d; } catch (_) {} msgDiv.innerHTML = `<p style="color:var(--carrier-danger);">${esc(d)}</p>`; }
+            else { msgDiv.innerHTML = '<p style="color:var(--carrier-success);">↩️ Tarea liberada. Otro técnico ya puede tomarla.</p>'; }
+            refrescarTodo();
+        }
+
+        selUnidad.addEventListener('change', () => { msgDiv.innerHTML = ''; refrescarTodo(); });
+        selActividad.addEventListener('change', () => msgDiv.innerHTML = '');
+
         document.getElementById('solicitudForm').addEventListener('submit', async (e) => {
-            e.preventDefault(); const unidad = document.getElementById('unidad').value, actividad = document.getElementById('actividad').value;
+            e.preventDefault(); const unidad = selUnidad.value, actividad = selActividad.value;
             if (!unidad || !actividad) return alert('Selecciona unidad y actividad');
-            const msgDiv = document.getElementById('msgSolicitud'); msgDiv.innerHTML = '<p style="color:var(--carrier-warn);">Asignando...</p>';
-            // El servidor valida duplicados/completadas y asigna de forma atómica.
+            msgDiv.innerHTML = '<p style="color:var(--carrier-warn);">Asignando...</p>';
+            // El servidor valida duplicados, completadas y el límite, y asigna de forma atómica.
             const crearRes = await fetchAuth('/api/asignaciones/tomar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unidad, actividad_id: actividad, tecnico: username }) });
-            if (!crearRes.ok) { let d = 'No se pudo tomar la tarea'; try { d = (await crearRes.json()).detail || d; } catch (_) {} msgDiv.innerHTML = `<p style="color:var(--carrier-danger);">${d}</p>`; cargarOpciones(); return; }
-            msgDiv.innerHTML = '<p style="color:var(--carrier-success);">✅ Tarea asignada. Ya aparece en <a href="/app/mis-tareas">Mis tareas</a>.</p>'; cargarOpciones();
+            if (!crearRes.ok) { let d = 'No se pudo tomar la tarea'; try { d = (await crearRes.json()).detail || d; } catch (_) {} msgDiv.innerHTML = `<p style="color:var(--carrier-danger);">${esc(d)}</p>`; refrescarTodo(); return; }
+            msgDiv.innerHTML = '<p style="color:var(--carrier-success);">✅ Tarea asignada. Ya aparece en <a href="/app/mis-tareas">Mis tareas</a>.</p>'; refrescarTodo();
         });
-        cargarOpciones();
+
+        // Actualización en vivo: cuando otro técnico toma/suelta/inicia/termina algo, la lista se refresca sola
+        const _EVENTOS = ['actividad_tomada','actividad_soltada','asignacion_nueva','solicitud_aprobada','actividad_iniciada','actividad_pausada','actividad_completada','actividad_transferida','asignacion_eliminada'];
+        let _tRefresco = null;
+        window.addEventListener('ws-evento', (e) => {
+            if (!e.detail || _EVENTOS.indexOf(e.detail.type) === -1) return;
+            clearTimeout(_tRefresco); _tRefresco = setTimeout(refrescarTodo, 400);
+        });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) refrescarTodo(); });
+
+        cargarUnidades().then(refrescarTodo);
     </script>
     """
     return HTMLResponse(content=pagina_con_menu("Tomar tarea", contenido, "solicitud", icono="playlist-add"))
