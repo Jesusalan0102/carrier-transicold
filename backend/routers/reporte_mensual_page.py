@@ -156,7 +156,7 @@ CONTENIDO_REPORTE_MENSUAL = r"""
     const PALETA = ['#E85D75','#2DBE8A','#94A3B8','#B45309','#EC4899','#84CC16','#166534','#9F1239','#78716C','#CA8A04','#6B7F2A','#C2410C'];
     const ICONOS = {
         cableado:'plug', programacion:'code', soldadura:'flame', check_de_fugas:'droplet', vacio:'wind', cerrado:'clipboard-check',
-        pre_viaje:'truck', horas_corridas:'run', standby:'player-pause', gps:'map-pin', corriendo:'run', inspeccion:'search',
+        pre_viaje:'truck', horas_corridas:'run', standby:'player-pause', gps:'map-pin', corriendo:'engine', inspeccion:'search',
         accesorios:'settings', toma_de_valores:'gauge', evidencia:'camera', toma_de_series:'barcode', extra_electrico:'bolt',
         extra_soldador:'flame', retrabajo_electrico:'refresh', retrabajo_soldador:'refresh', tickets:'ticket', video_liberacion:'video'
     };
