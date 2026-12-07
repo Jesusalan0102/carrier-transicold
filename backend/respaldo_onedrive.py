@@ -194,7 +194,8 @@ async def ejecutar_nocturno() -> dict:
     import salud_evidencias as sv
     previo = sv.leer_estado("respaldo") or {}
     if previo.get("ts_ok") and (time.time() - float(previo["ts_ok"])) < MIN_HORAS_ENTRE_RESPALDOS * 3600:
-        return {"omitido": True}
+        # La copia de la base ya está hecha, pero las fotos y videos se ordenan TODAS las noches.
+        return await run_in_threadpool(_respaldar_fotos_y_videos, {"omitido": True, "ok": True})
     r: dict = {}
     for intento in range(1, REINTENTOS + 1):
         try:

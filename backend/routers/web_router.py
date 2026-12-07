@@ -3681,6 +3681,10 @@ async def admin():
     <div class="panel">
       <div id="salud-banner" style="display:none;margin:0 0 12px;padding:12px 16px;border-radius:12px;background:#fef2f2;border:1px solid #fca5a5;color:#7f1d1d;font-size:14px;line-height:1.5;"></div>
       <div id="purgaCard" style="display:none;margin:0 0 14px;padding:14px 16px;border-radius:14px;background:var(--color-background-secondary,#f3f6fb);border:1px solid var(--color-border-secondary,#d5deee);font-size:14px;line-height:1.5;">
+        <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--color-border-secondary,#d5deee);">
+          <button type="button" class="btn btn-ghost" id="btnRespaldoFotos" onclick="respaldoFotosAhora()">📁 Ordenar y respaldar fotos en OneDrive</button>
+          <div id="respaldoFotosInfo" style="opacity:.85;font-size:13px;margin-top:6px;"></div>
+        </div>
         <div style="font-weight:700;margin-bottom:8px;">🧹 Limpieza mensual automática</div>
         <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0 0 6px;">
           <input type="checkbox" id="purgaToggle" onchange="purgaCambiar(this)" style="width:18px;height:18px;">
@@ -4234,6 +4238,43 @@ async def admin():
         }
     }
 
+    // ── Ordenar y respaldar fotos/videos en OneDrive (solo admin) ──
+    let _respaldoFotosTimer = null;
+    async function respaldoFotosEstado() {
+        const info = document.getElementById('respaldoFotosInfo');
+        const btn = document.getElementById('btnRespaldoFotos');
+        clearTimeout(_respaldoFotosTimer);
+        try {
+            const res = await window.fetchAuth('/api/respaldo/evidencias-estado');
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const d = await res.json();
+            btn.disabled = !!d.en_curso;
+            if (d.modo === undefined && !d.en_curso) { info.textContent = ''; return; }
+            const cuenta = 'Movidos: ' + (d.movidos || 0) + ' · Subidos: ' + (d.subidos || 0) + ' · Errores: ' + (d.errores || []).length;
+            if (d.en_curso) {
+                info.textContent = d.total_filas ? 'Trabajando ' + (d.filas_procesadas || 0) + ' de ' + d.total_filas + '. ' + cuenta
+                                                 : 'Revisando OneDrive, tarda varios minutos…';
+                _respaldoFotosTimer = setTimeout(respaldoFotosEstado, 15000);
+            } else {
+                const aviso = d.pospuestos_por_limite ? '⏸️ Límite mensual de envío alcanzado: ' + d.pospuestos_por_limite + ' archivo(s) quedan para después. '
+                                                      : '⚠️ Quedó pendiente algo, vuelve a presionar el botón. ';
+                info.textContent = (d.ok ? '✅ Terminado. ' : aviso) + cuenta
+                    + (d.errores && d.errores.length ? ' · ' + d.errores[0].error : '');
+            }
+        } catch (e) {
+            info.textContent = 'No se pudo consultar el avance: ' + e.message;
+            _respaldoFotosTimer = setTimeout(respaldoFotosEstado, 30000);
+        }
+    }
+    async function respaldoFotosAhora() {
+        if (!confirm('Se ordenarán las fotos y videos en OneDrive (lote / VIN / tarea / sección) y se subirá lo que falte. Puede tardar horas; puedes cerrar esta pantalla. ¿Iniciar?')) return;
+        try {
+            const res = await window.fetchAuth('/api/respaldo/evidencias-ahora?aplicar=true', { method: 'POST' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+        } catch (e) { alert('No se pudo iniciar: ' + e.message); return; }
+        respaldoFotosEstado();
+    }
+
     // ── Limpieza mensual automática (solo admin) ──────────────
     function _purgaFecha(iso) {
         const m = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -4246,6 +4287,7 @@ async def admin():
             if (!res.ok) return;
             const d = await res.json();
             document.getElementById('purgaCard').style.display = 'block';
+            respaldoFotosEstado();
             document.getElementById('purgaToggle').checked = !!d.activa;
             document.getElementById('purgaRespaldarToggle').checked = !!d.respaldar_antes;
             let t = (d.activa ? 'Encendida: conserva desde el ' : 'Apagada: conservaría desde el ') + _purgaFecha(d.corte_actual) + '.';

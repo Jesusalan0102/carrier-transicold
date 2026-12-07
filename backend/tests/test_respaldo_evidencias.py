@@ -31,8 +31,8 @@ def mundo(monkeypatch):
     m = Mundo()
 
     def read(sql, p=None):
-        if sql.startswith("SELECT unit_number FROM unidades"):
-            return [{"unit_number": "U1"}]
+        if sql.startswith("SELECT unit_number, id_lote FROM unidades"):
+            return [{"unit_number": "U1", "id_lote": "L1"}]
         if "FROM evidencias e LEFT JOIN" in sql:
             return [{"id": f["id"], "unit_number": f["unit_number"], "nombre_archivo": f["nombre_archivo"],
                      "asignacion_id": 5, "tipo": f["tipo"], "seccion": f.get("seccion"),
@@ -82,13 +82,16 @@ def mundo(monkeypatch):
         return True
 
     od = types.SimpleNamespace(
-        carpeta_unidad=lambda u: VIN, subcarpeta_tarea=real_od.subcarpeta_tarea,
+        carpeta_unidad=lambda u: VIN, nombre_seguro=real_od.nombre_seguro, subcarpeta_tarea=real_od.subcarpeta_tarea,
         listar_arbol_evidencias=arbol, _upload_with_retry=lambda fn, *a: fn(*a),
         _ensure_folder=lambda r: r, id_de_ruta=lambda r: r, _mover_archivo=mover,
         borrar_carpeta_si_vacia=borrar_si_vacia, upload_bytes=subir,
         tamano_item=lambda i: 1 if m.tamano_malo else next(
             len(b) for a in m.onedrive.values() for x, b in a.values() if x == i))
     monkeypatch.setitem(sys.modules, "onedrive_service", od)
+    m.consumo = 0.0
+    monkeypatch.setattr(rev, "_mb_enviados_mes", lambda: m.consumo)
+    monkeypatch.setattr(rev, "_guardar_mb_enviados", lambda mb: setattr(m, "consumo", mb))
     monkeypatch.setattr(rev, "_subir_por_trozos", lambda o, local, ruta, ct: subir(open(local, "rb").read(), ruta, ct))
     monkeypatch.setattr(rev, "execute_read", read)
     monkeypatch.setattr(rev, "execute_write", write)
@@ -126,12 +129,19 @@ def test_lo_que_estaba_en_carpetas_antiguas_se_mueve_y_no_se_vuelve_a_subir(mund
     assert VIEJA in mundo.borradas
 
 
-def test_carpeta_antigua_con_archivos_sin_registro_no_se_borra(mundo):
+def test_los_sueltos_sin_registro_tambien_quedan_en_carpetas(mundo):
     mundo.poner(f"{VIEJA}/r.jpg", b"x" * 10)
     mundo.poner(f"{VIEJA}/suelto.jpg", b"z")
+    mundo.poner(f"{VIEJA}/Inspección/Tanque/viejo.jpg", b"zz")
+    mundo.poner(f"{VIN}/raiz.jpg", b"zzz")
+    mundo.poner(f"{VIN}/U1_evidencias.zip", b"zip")
+    mundo.poner(f"{RAIZ}/L1/DESCONOCIDA/x.jpg", b"?")
     mundo.filas = [foto(1, "r.jpg")]
-    rev.respaldar_evidencias()
-    assert VIEJA not in mundo.borradas and "L1/U1_S1/suelto.jpg" in mundo.rutas()
+    assert rev.respaldar_evidencias()["sueltos_sin_registro"] == 3
+    assert mundo.rutas() == ["L1/DESCONOCIDA/x.jpg", "L1/VIN1/Inspección/Tanque/viejo.jpg", "L1/VIN1/PDI/r.jpg",
+                             "L1/VIN1/Sin actividad/raiz.jpg", "L1/VIN1/Sin actividad/suelto.jpg",
+                             "L1/VIN1/U1_evidencias.zip"]
+    assert VIEJA in mundo.borradas and rev.respaldar_evidencias()["movidos"] == 0
 
 
 def test_mismo_nombre_nunca_se_pisa(mundo):
@@ -212,3 +222,42 @@ def test_si_la_tarea_ya_no_existe_no_se_desordena_lo_que_estaba_bien(mundo):
                    {**foto(2, "v.mp4", None, actividad=None), "tipo": "video", "item_id": vid}]
     r = rev.respaldar_evidencias()
     assert r["movidos"] == 0 and r["subidos"] == 0 and mundo.movidos == []
+
+
+def test_en_segundo_plano_responde_de_inmediato_y_termina_todo(mundo):
+    import threading
+    rev._avance.clear()
+    mundo.filas = [foto(1), foto(2, "b.jpg")]
+    assert rev.lanzar_en_fondo()["iniciado"]
+    for h in threading.enumerate():
+        if h.name == "respaldo-evidencias":
+            h.join(5)
+    e = rev.estado_manual()
+    assert not e["en_curso"] and e["ok"] and e["subidos"] == 2 and e["filas_procesadas"] == 2
+
+
+def test_no_corren_dos_respaldos_a_la_vez(mundo):
+    rev._avance.clear()
+    mundo.filas = [foto(1)]
+    with rev._candado:
+        assert rev.respaldar_evidencias()["ocupado"] and not rev.lanzar_en_fondo()["iniciado"]
+    assert mundo.subidas == []
+
+
+def test_la_simulacion_avisa_si_el_nombre_ya_existe_en_otro_lado(mundo):
+    mundo.poner(f"{RAIZ}/L1/otra/a.jpg", b"x" * 3)
+    mundo.filas = [foto(1)]
+    r = rev.respaldar_evidencias(aplicar=False)
+    assert r["por_subir"] == 1 and r["por_subir_con_nombre_ya_en_onedrive"] == 1
+
+
+def test_el_limite_mensual_frena_subidas_pero_no_los_movimientos(mundo, monkeypatch):
+    monkeypatch.setenv("RESPALDO_MAX_MB_MES", "1.5")
+    mundo.poner(f"{VIEJA}/a.jpg", b"x" * 10)
+    mb = b"y" * 1048576
+    mundo.filas = [foto(1), foto(2, "b.jpg", mb), foto(3, "c.jpg", mb)]
+    r = rev.respaldar_evidencias()
+    assert r["movidos"] == 1 and r["subidos"] == 1 and r["pospuestos_por_limite"] == 1 and not r["completo"]
+    assert rev.respaldar_evidencias()["subidos"] == 0            # mismo mes: sigue frenado
+    monkeypatch.setenv("RESPALDO_MAX_MB_MES", "0")
+    assert rev.respaldar_evidencias()["subidos"] == 1

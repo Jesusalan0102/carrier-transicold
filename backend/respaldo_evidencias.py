@@ -15,6 +15,7 @@ import logging
 import os
 import re
 import tempfile
+import threading
 import time
 from urllib.parse import quote
 
@@ -24,6 +25,10 @@ import evidencia_partes as ep
 from db import execute_read, execute_write
 
 logger = logging.getLogger(__name__)
+
+_candado = threading.Lock()      # nunca dos corridas aplicando a la vez (manual + nocturna)
+_avance: dict = {}               # corrida manual en segundo plano (la app usa 1 solo proceso)
+PRESUPUESTO_MANUAL_SEG = 6 * 3600
 
 PRESUPUESTO_SEG = 45 * 60          # tope por corrida; lo que falte se completa en la siguiente
 SIMPLE_MAX = 4 * 1024 * 1024       # hasta aquí PUT simple; arriba, sesión de subida por trozos
@@ -151,28 +156,153 @@ def _filas(unidad: str | None) -> list:
     return execute_read(sql + " ORDER BY e.unit_number, e.id", params) or []
 
 
+# ── límite de envío (Render cobra lo que sale del servidor) ─────────────────
+def _tope_mb_mes() -> float:
+    """MB que el respaldo puede SUBIR al mes (RESPALDO_MAX_MB_MES, 500 por defecto; 0 = sin límite).
+    Mover archivos dentro de OneDrive no sube nada, así que no cuenta."""
+    try:
+        return max(0.0, float(os.getenv("RESPALDO_MAX_MB_MES", "500")))
+    except ValueError:
+        return 500.0
+
+
+def _mes() -> str:
+    return time.strftime("%Y-%m", time.gmtime())      # Render cuenta por mes calendario
+
+
+def _mb_enviados_mes() -> float:
+    try:
+        import salud_evidencias as sv
+        e = sv.leer_estado("envios_respaldo") or {}
+        return float(e.get("mb") or 0) if e.get("mes") == _mes() else 0.0
+    except Exception:
+        return 0.0
+
+
+def _guardar_mb_enviados(mb: float) -> None:
+    try:
+        import salud_evidencias as sv
+        sv.guardar_estado("envios_respaldo", {"mes": _mes(), "mb": round(mb, 3)})
+    except Exception as e:
+        logger.warning(f"[respaldo-evidencias] no se pudo guardar el consumo: {e}")
+
+
 def _es_de_la_unidad(ruta: str, unidad: str, carpeta_nueva: str) -> bool:
     """¿La carpeta es la de la unidad (nueva) o una antigua (<unidad>, <unidad>_<serie>, <unidad> - <modelo>)?"""
     r, n = ruta.lower(), carpeta_nueva.lower()
     if r == n or r.startswith(n + "/"):
         return True
     u = unidad.lower()
-    return any(p == u or p.startswith(u + "_") or p.startswith(u + " - ") for p in r.split("/")[2:])
+    formas = {u, re.sub(r'[~"#%&*:<>?/\\{|}]', "", u).strip(". ")} - {""}    # así se creaban antes
+    return any(p == x or p.startswith(x + "_") or p.startswith(x + " - ")
+               for p in r.split("/")[2:] for x in formas)
+
+
+def _acomodar_sueltos(od, res, aplicar, arbol, archivos, reclamados, mover, sin_tiempo, bases, unidades, lotes):
+    for u in unidades:
+        if u not in bases:
+            bases[u] = od.carpeta_unidad(u)
+    por_base = {bases[u].lower(): u for u in unidades}
+    formas = {}
+    for u in unidades:
+        for x in (u.lower(), re.sub(r'[~"#%&*:<>?/\\{|}]', "", u.lower()).strip(". ")):
+            if x:
+                formas[x] = u
+    for ruta in list(arbol):
+        partes = ruta.split("/")[2:]
+        if not partes:
+            continue
+        i = 1 if partes[0].lower() in lotes | {"sin_lote"} else 0
+        if len(partes) <= i:
+            continue
+        carpeta_u = "/".join(ruta.split("/")[:3 + i])
+        resto = partes[i + 1:]
+        u = por_base.get(carpeta_u.lower())
+        if u:
+            if resto:                                  # ya está dentro de una carpeta de tarea
+                continue
+        else:                                          # carpeta antigua <unidad>, <unidad>_<serie>…
+            nombre = partes[i].lower()
+            candidatas = [x for x in formas if nombre == x or nombre.startswith(x + "_") or nombre.startswith(x + " - ")]
+            if not candidatas:
+                continue
+            u = formas[max(candidatas, key=len)]
+        destino = f"{bases[u]}/{'/'.join(resto) or 'Sin actividad'}"
+        for item in list(archivos.get(ruta.lower(), {}).values()):
+            ext = _ext(item["name"])
+            if item["id"] in reclamados or ext not in MIME or ext == "pdf":
+                continue
+            if sin_tiempo():
+                res["completo"] = False
+                return
+            res["sueltos_sin_registro"] += 1
+            if aplicar:
+                mover(item, ruta, destino, item["id"][-6:])
+            else:
+                res["por_mover"] += 1
 
 
 # ── respaldo ──────────────────────────────────────────────────────────────
 def respaldar_evidencias(aplicar: bool = True, solo_videos: bool = False,
-                         presupuesto_seg: float = PRESUPUESTO_SEG, unidad: str | None = None) -> dict:
+                         presupuesto_seg: float = PRESUPUESTO_SEG, unidad: str | None = None,
+                         avance: dict | None = None) -> dict:
+    """Ordena OneDrive y copia lo que falte (ver _respaldar). Solo una corrida real a la vez."""
+    if not aplicar:
+        return _respaldar(False, solo_videos, presupuesto_seg, unidad, avance)
+    if not _candado.acquire(blocking=False):
+        return {"ok": False, "completo": False, "ocupado": True,
+                "errores": [{"error": "ya hay un respaldo de evidencias en curso"}]}
+    try:
+        return _respaldar(True, solo_videos, presupuesto_seg, unidad, avance)
+    finally:
+        _candado.release()
+
+
+def lanzar_en_fondo(solo_videos: bool = False, unidad: str | None = None) -> dict:
+    """Arranca el respaldo en otro hilo y responde de inmediato; el avance se ve con estado_manual()."""
+    if _avance.get("en_curso") or _candado.locked():
+        return {"iniciado": False, "mensaje": "Ya hay un respaldo en curso.", **estado_manual()}
+    _avance.clear()
+    _avance.update({"en_curso": True, "fase": "revisando OneDrive (tarda varios minutos)"})
+
+    def correr():
+        try:
+            fin = respaldar_evidencias(True, solo_videos, PRESUPUESTO_MANUAL_SEG, unidad, _avance)
+        except Exception as e:                      # el hilo nunca debe morir en silencio
+            logger.error(f"[respaldo-evidencias] en segundo plano: {e}")
+            fin = {"ok": False, "completo": False, "errores": [{"error": str(e)[:200]}]}
+        _avance.update(fin)
+        _avance.update({"en_curso": False, "fase": "terminado"})
+
+    threading.Thread(target=correr, name="respaldo-evidencias", daemon=True).start()
+    return {"iniciado": True, "mensaje": "Respaldo iniciado. Consulta el avance en /api/respaldo/evidencias-estado"}
+
+
+def estado_manual() -> dict:
+    if not _avance:
+        return {"en_curso": _candado.locked(), "fase": "sin corrida manual desde el último reinicio"}
+    d = dict(_avance)
+    d["errores"] = list(d.get("errores") or [])[:20]
+    return d
+
+
+def _respaldar(aplicar: bool, solo_videos: bool, presupuesto_seg: float, unidad: str | None,
+               avance: dict | None) -> dict:
     """Ordena OneDrive y copia lo que falte. aplicar=False = simulación (cuenta sin cambiar nada).
     Nunca lanza excepción."""
     import onedrive_service as od
     t0 = time.monotonic()
     res = {"modo": "APLICADO" if aplicar else "SIMULACIÓN (no se cambió nada)", "unidades": 0, "revisados": 0,
            "ya_respaldados": 0, "subidos": 0, "movidos": 0, "vinculados": 0, "por_subir": 0, "por_mover": 0,
-           "mb_por_subir": 0.0, "mb_subidos": 0.0, "carpetas_vacias_borradas": 0, "errores": [], "completo": True}
+           "mb_por_subir": 0.0, "mb_subidos": 0.0, "carpetas_vacias_borradas": 0, "errores": [], "completo": True,
+           "sueltos_sin_registro": 0, "pospuestos_por_limite": 0, "por_subir_con_nombre_ya_en_onedrive": 0, "ejemplos_nombre_ya_en_onedrive": []}
+    if avance is not None:              # el mismo diccionario se va actualizando para ver el avance
+        avance.update(res)
+        res = avance
     try:
         filas = _filas(unidad)
-        conocidas = {str(r["unit_number"]) for r in (execute_read("SELECT unit_number FROM unidades") or [])}
+        catalogo = execute_read("SELECT unit_number, id_lote FROM unidades") or []
+        conocidas = {str(r["unit_number"]) for r in catalogo}
     except Exception as e:
         return {**res, "ok": False, "completo": False, "error": f"No se pudo consultar la DB: {str(e)[:200]}"}
     try:
@@ -215,10 +345,15 @@ def respaldar_evidencias(aplicar: bool = True, solo_videos: bool = False,
         res["movidos"] += 1
         return item
 
+    res["total_filas"] = len(filas)
+    res["fase"] = "ordenando y subiendo"
+    tope = _tope_mb_mes()
+    enviados = _mb_enviados_mes() if tope else 0.0
     vistas: set = set()
     ordenados: set = set()       # ids ya acomodados (dos filas podrían compartir archivo)
     # Primero lo ya enlazado, para que el resto encuentre su lugar definitivo.
-    for f in sorted(filas, key=lambda f: not f.get("onedrive_item_id")):
+    for n_fila, f in enumerate(sorted(filas, key=lambda f: not f.get("onedrive_item_id")), 1):
+        res["filas_procesadas"] = n_fila
         if sin_tiempo():
             res["completo"] = False
             break
@@ -287,8 +422,25 @@ def respaldar_evidencias(aplicar: bool = True, solo_videos: bool = False,
                 else:
                     if not aplicar:
                         res["por_subir"] += 1
+                        # Aviso de posible duplicado: hay un archivo con ese nombre en otro lado o de otro tamaño
+                        iguales = [donde[i] for v in variantes for i in por_nombre.get(v, [])]
+                        if iguales:
+                            res["por_subir_con_nombre_ya_en_onedrive"] += 1
+                            if len(res["ejemplos_nombre_ya_en_onedrive"]) < 5:
+                                r0, a0 = iguales[0]
+                                res["ejemplos_nombre_ya_en_onedrive"].append(
+                                    {"unidad": u, "esta_en": f"{r0}/{a0['name']}", "bytes_onedrive": a0["size"],
+                                     "bytes_db": esperado})
                         res["mb_por_subir"] = round(res["mb_por_subir"] + esperado / 1048576, 1)
                         continue
+                    mb = esperado / 1048576
+                    if tope and enviados + mb > tope:
+                        res["pospuestos_por_limite"] += 1
+                        res["completo"] = False          # aún falta: la limpieza no debe borrar nada
+                        continue
+                    if tope:                             # se cuenta antes de enviar: un fallo también gasta
+                        enviados += mb
+                        _guardar_mb_enviados(enviados)
                     asegurar(destino)
                     nombre = nombre_libre(destino, nombre, f["id"])
                     ruta_od = f"{destino}/{nombre}"
@@ -325,6 +477,17 @@ def respaldar_evidencias(aplicar: bool = True, solo_videos: bool = False,
                     os.remove(tmp.name)
                 except OSError:
                     pass
+
+    # Fotos/videos SIN registro en la DB que sigan sueltos o en carpetas antiguas: también se acomodan.
+    # Solo tras una pasada completa y sin errores (antes podrían pertenecer a una fila aún no revisada).
+    if res["completo"] and not res["errores"] and not solo_videos:
+        try:
+            _acomodar_sueltos(od, res, aplicar, arbol, archivos, reclamados, mover, sin_tiempo, bases,
+                              [u for u in conocidas if not unidad or u == unidad],
+                              {od.nombre_seguro(r.get("id_lote"), "SIN_LOTE").lower() for r in catalogo})
+        except Exception as e:
+            logger.error(f"[respaldo-evidencias] sueltos: {e}")
+            res["errores"].append({"error": f"No se pudieron acomodar los archivos sueltos: {str(e)[:160]}"})
 
     # Carpetas antiguas que quedaron vacías (de abajo hacia arriba, incluido el padre).
     pendientes = set()

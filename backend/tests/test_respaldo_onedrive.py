@@ -155,7 +155,7 @@ def test_nocturno_se_detiene_al_primer_exito_y_no_duplica(monkeypatch):
     monkeypatch.setattr(rb, "_respaldar_fotos_y_videos", lambda r: fotos.append(1) or r)
     assert asyncio.run(rb.ejecutar_nocturno())["ok"] and len(llamadas) == 1 and fotos == [1]   # tras la DB, fotos y videos
     monkeypatch.setattr(sv, "leer_estado", lambda c: {"ok": True, "ts_ok": time.time() - 3600})   # ya hay uno de hace 1 h
-    assert asyncio.run(rb.ejecutar_nocturno()) == {"omitido": True} and len(llamadas) == 1 and fotos == [1]
+    assert asyncio.run(rb.ejecutar_nocturno())["omitido"] and len(llamadas) == 1 and fotos == [1, 1]   # DB no, fotos sí
 
 
 def test_descarga_directa_solo_admin(monkeypatch, tmp_path):
