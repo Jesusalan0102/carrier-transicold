@@ -1232,14 +1232,11 @@ async def fusionar_carpeta_duplicada_endpoint(
     if current_user["role"] != "admin":
         raise HTTPException(status_code=403, detail="Solo administradores")
 
-    filas = execute_read(
-        "SELECT reefer_serial FROM unidades WHERE unit_number=%s LIMIT 1", (unit_number,)
-    )
-    if not filas:
+    if not execute_read("SELECT 1 FROM unidades WHERE unit_number=%s LIMIT 1", (unit_number,)):
         raise HTTPException(status_code=404, detail=f"Unidad '{unit_number}' no encontrada en BD")
 
-    reefer_serial = (filas[0].get("reefer_serial") or "").strip()
-    nombre_final = f"{unit_number}_{reefer_serial}" if reefer_serial else unit_number
+    from onedrive_service import carpeta_unidad
+    nombre_final = (await run_in_threadpool(carpeta_unidad, unit_number)).rsplit("/", 1)[-1]
 
     from onedrive_service import fusionar_carpeta_duplicada
 

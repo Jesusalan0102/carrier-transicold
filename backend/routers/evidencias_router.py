@@ -146,14 +146,11 @@ async def procesar_foto(file: UploadFile, unidad: str, tecnico: str, asignacion_
         onedrive_item_id = None
         onedrive_url = None
         contenido_a_guardar = contenido
-        # Carpeta de sección en OneDrive (Inspección/Reefer…): solo si la evidencia trae sección
-        subcarpeta = await run_in_threadpool(_subcarpeta_onedrive, asignacion_id, seccion) if seccion else ""
-
         if tipo == "video" and ONEDRIVE_ENABLED:
             try:
                 resultado_od = await run_in_threadpool(
                     sync_video_evidencia, unidad, _nombre_unico_onedrive(file.filename, asignacion_id), contenido,
-                    subcarpeta=subcarpeta
+                    asignacion_id=asignacion_id, seccion=seccion
                 )
                 onedrive_item_id = resultado_od.get("item_id") or None
                 onedrive_url = resultado_od.get("webUrl") or None
@@ -199,7 +196,7 @@ async def procesar_foto(file: UploadFile, unidad: str, tecnico: str, asignacion_
 
         # OneDrive en background para FOTOS (el video ya se subió arriba, síncrono)
         if ok and tipo == "foto" and ONEDRIVE_ENABLED:
-            asyncio.create_task(_sync_onedrive_bg(unidad, file.filename, contenido, subcarpeta))
+            asyncio.create_task(_sync_onedrive_bg(unidad, file.filename, contenido, asignacion_id, seccion))
 
         if not ok:
             return {"filename": file.filename, "ok": False, "error": "No se pudo guardar en la base de datos"}
@@ -251,24 +248,10 @@ async def _guardar_grande_en_partes(filename, contenido, unidad, tecnico, asigna
         return {"filename": filename, "ok": False, "error": str(e)}
 
 
-def _subcarpeta_onedrive(asignacion_id, seccion) -> str:
-    """'Inspección/Reefer' o 'Evidencia/Tanque' según la tarea y la sección; '' si no aplica o si falla
-    (en ese caso la evidencia va a la carpeta de siempre: nunca se pierde por esto)."""
-    try:
-        if asignacion_id is None:
-            return ""
-        info = sec.info_asignacion(int(asignacion_id))
-        from onedrive_service import subcarpeta_seccion
-        return subcarpeta_seccion(info["actividad"], seccion) if info else ""
-    except Exception as e:
-        logger.warning(f"[OneDrive] No se pudo calcular la carpeta de sección: {e}")
-        return ""
-
-
-async def _sync_onedrive_bg(unidad: str, filename: str, contenido: bytes, subcarpeta: str = ""):
+async def _sync_onedrive_bg(unidad: str, filename: str, contenido: bytes, asignacion_id=None, seccion=None):
     """Sincroniza con OneDrive sin bloquear la respuesta principal."""
     try:
-        await run_in_threadpool(sync_evidencia, unidad, filename, contenido, None, subcarpeta)
+        await run_in_threadpool(sync_evidencia, unidad, filename, contenido, asignacion_id, seccion)
     except Exception as e:
         logger.warning(f"[OneDrive] No se pudo subir {filename}: {e}")
 
@@ -967,7 +950,7 @@ def reparar_videos(aplicar: bool = False, current_user=Depends(verify_token)):
         informe["onedrive"] = "no configurado: no se pudieron revisar los casos B y C"
         return informe
 
-    from onedrive_service import listar_videos_evidencias, re_split_unit_number
+    from onedrive_service import listar_videos_evidencias, re_split_unit_number, carpeta_unidad
     try:
         archivos = listar_videos_evidencias()
     except Exception as e:
@@ -979,11 +962,23 @@ def reparar_videos(aplicar: bool = False, current_user=Depends(verify_token)):
         "SELECT onedrive_item_id FROM evidencias WHERE onedrive_item_id IS NOT NULL AND onedrive_item_id<>''") or [])}
     unidades = {r["unit_number"] for r in (execute_read("SELECT unit_number FROM unidades") or [])}
 
+    por_vin = {}
+    for u in unidades:
+        try:
+            por_vin[carpeta_unidad(u).split("/Evidencias/", 1)[-1].lower()] = u
+        except Exception as e:
+            logger.warning(f"[reparar] sin carpeta para {u}: {e}")
+
     def _unidad_de(f):
-        c = f["carpeta"]
-        for cand in (re_split_unit_number(c), c):
-            if cand in unidades:
-                return cand
+        partes = [x for x in (f.get("ruta") or "").split("/") if x]
+        for n in range(len(partes), 0, -1):                       # <lote>/<VIN>
+            u = por_vin.get("/".join(partes[:n]).lower())
+            if u:
+                return u
+        for c in [f.get("carpeta") or ""] + partes[::-1]:         # carpetas antiguas <unidad>_<serie>
+            for cand in (re_split_unit_number(c), c):
+                if cand in unidades:
+                    return cand
         return None
 
     # B) filas sin archivo -> enlazar con el video de OneDrive
@@ -1022,7 +1017,7 @@ def reparar_videos(aplicar: bool = False, current_user=Depends(verify_token)):
         if not unidad:
             ignorados.append(f["ruta"] + "/" + f["name"])
             continue
-        m = re.match(r"^A(\d+)_[0-9a-f]{8}_", f["name"])
+        m = re.match(r"^A(\d+)_(?:[0-9a-f]{8}|E\d+)_", f["name"])
         asig_id = int(m.group(1)) if m and int(m.group(1)) > 0 else None
         tecnico = ""
         if asig_id:
@@ -1082,7 +1077,7 @@ def copiar_videos_a_onedrive(aplicar: bool = False, limite: int = 2, desde_id: i
 
     # Sin cargar los blobs: solo metadatos y tamaño
     cand = execute_read(
-        "SELECT id, unit_number, nombre_archivo, asignacion_id, mime_type, LENGTH(contenido) AS bytes "
+        "SELECT id, unit_number, nombre_archivo, asignacion_id, mime_type, seccion, LENGTH(contenido) AS bytes "
         f"FROM evidencias WHERE {filtro} ORDER BY id LIMIT %s",
         (_VIDEO_REGEX, desde_id, limite),
     ) or []
@@ -1107,7 +1102,8 @@ def copiar_videos_a_onedrive(aplicar: bool = False, limite: int = 2, desde_id: i
                 raise Exception("la fila ya no tiene contenido en la DB")
             contenido = bytes(contenido) if not isinstance(contenido, bytes) else contenido
             nombre = r["nombre_archivo"] or f"video_{r['id']}.mp4"
-            res = sync_video_evidencia(r["unit_number"], _nombre_unico_onedrive(nombre, r["asignacion_id"]), contenido)
+            res = sync_video_evidencia(r["unit_number"], _nombre_unico_onedrive(nombre, r["asignacion_id"]), contenido,
+                                       asignacion_id=r["asignacion_id"], seccion=r.get("seccion"))
             item_id = res.get("item_id")
             if not item_id:
                 raise Exception("OneDrive no devolvió el id del archivo")

@@ -114,7 +114,7 @@ def generar_zip(ruta_zip: str) -> dict:
                     "- <tabla>.jsonl : una fila por línea (JSON). NULL se conserva como null.\n"
                     "- esquema.sql   : CREATE TABLE de cada tabla.\n"
                     "- NO incluye el contenido binario de fotos/videos (columna 'contenido' ni evidencia_partes):\n"
-                    "  el respaldo nocturno los copia aparte a OneDrive/carrier-transicold/Evidencias/<lote>/<unidad>_<serie>/\n"
+                    "  el respaldo nocturno los copia aparte a OneDrive/carrier-transicold/Evidencias/<lote>/<VIN>/<tarea>/<sección>/\n"
                     "  (mismo orden de carpetas que la app; sin duplicados).\n"
                     "- Contiene datos sensibles (usuarios, hashes de contraseña). No lo compartas.\n")
     return resumen

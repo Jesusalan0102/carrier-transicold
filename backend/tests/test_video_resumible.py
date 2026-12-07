@@ -23,7 +23,8 @@ class FakeOneDrive:
         self.sesiones, self.items, self.n = {}, {}, 0
         self.caida = 0            # nº de peticiones que fallan con excepción de red
         self.sesion_expira = False
-    def carpeta_evidencia_unidad(self, u): return f"Evidencias/L1/{u}"
+    def carpeta_evidencia(self, u, asignacion_id=None, seccion=None):
+        return "/".join(x for x in ("Evidencias/L1", u, seccion) if x)
     def crear_sesion_video(self, ruta):
         self.n += 1
         url = f"https://up/{self.n}"

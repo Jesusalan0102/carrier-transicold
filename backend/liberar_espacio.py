@@ -8,7 +8,7 @@ onedrive_item_id) y la app ya sabe servir esos archivos directo desde OneDrive.
 Antes de quitar el contenido de CUALQUIER fila se comprueba, una por una:
   1. Que haya un respaldo de la base de datos bueno de las últimas 36 h (si no, no hace nada).
   2. Que el archivo exista en OneDrive con el MISMO tamaño y el MISMO hash SHA-1 que el de la DB.
-     (Para fotos que aún no están enlazadas, lo busca por hash en la carpeta de su unidad.)
+     (Para fotos que aún no están enlazadas, lo busca por hash en la carpeta de su tarea/sección.)
 Si algo no coincide, esa fila NO se toca. Nunca sube, reemplaza ni borra nada en OneDrive.
 
 Activación:
@@ -143,8 +143,9 @@ def _candidatas(desde_id: int, dias: int, n: int) -> list:
         params.append(dias)
     params.append(n)
     return execute_read(
-        "SELECT e.id, e.unit_number, e.nombre_archivo, e.onedrive_item_id, COALESCE(LENGTH(e.contenido),0) AS bytes "
-        "FROM evidencias e WHERE e.id > %s "
+        "SELECT e.id, e.unit_number, e.nombre_archivo, e.onedrive_item_id, e.seccion, a.actividad_id AS actividad, "
+        "COALESCE(LENGTH(e.contenido),0) AS bytes "
+        "FROM evidencias e LEFT JOIN asignaciones a ON a.id=e.asignacion_id WHERE e.id > %s "
         "AND (e.contenido IS NOT NULL OR EXISTS (SELECT 1 FROM evidencia_partes p WHERE p.evidencia_id=e.id)) "
         f"{edad}ORDER BY e.id LIMIT %s", tuple(params)) or []
 
@@ -192,9 +193,15 @@ def liberar_espacio(aplicar: bool = False, dias_buffer: int | None = None, forza
                         u = str(f["unit_number"] or "").strip()
                         if not u:
                             raise Exception("sin número de unidad: no se sabe en qué carpeta buscar")
-                        if u not in listados:
-                            listados[u] = _listar(od, od.carpeta_evidencia_unidad(u))
-                        item = next((i for i in listados[u] if i["size"] == tam and i["sha1"] == sha1), None)
+                        carpeta = f"{od.carpeta_unidad(u)}/{od.subcarpeta_tarea(f.get('actividad'), f.get('seccion'))}"
+                        if carpeta not in listados:
+                            try:
+                                listados[carpeta] = _listar(od, carpeta)
+                            except requests.HTTPError as e:
+                                if getattr(e.response, "status_code", None) != 404:
+                                    raise
+                                listados[carpeta] = []
+                        item = next((i for i in listados[carpeta] if i["size"] == tam and i["sha1"] == sha1), None)
                     ok, motivo = verificar(tam, sha1, item)
                     if not ok:
                         res["sin_copia_en_onedrive"] += 1

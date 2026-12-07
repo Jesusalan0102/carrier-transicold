@@ -7,7 +7,6 @@ Usa refresh token (OAuth) para autenticación sin login manual continuo.
 MEJORAS v2:
   - Token cacheado con expiración (ya no pide token por cada archivo)
   - Subida con reintentos automáticos (3 intentos con backoff)
-  - Subida paralela en lotes (ThreadPoolExecutor)
 
 Variables de entorno requeridas (.env / Render):
   MS_CLIENT_ID_PERSONAL     → App Registration carrier-onedrive-personal > Application ID
@@ -16,12 +15,12 @@ Variables de entorno requeridas (.env / Render):
 """
 
 import os
+import re
 import time
 import logging
 import requests
 from datetime import datetime
 from zoneinfo import ZoneInfo
-from concurrent.futures import ThreadPoolExecutor, as_completed
 
 logger = logging.getLogger(__name__)
 
@@ -292,182 +291,134 @@ def sync_reporte_ticket(ticket_num: int, nombre_archivo: str, contenido: bytes) 
     return {"webUrl": web_url, "item_id": item_id}
 
 
-def subcarpeta_seccion(actividad, seccion) -> str:
-    """Subcarpeta dentro de la unidad para evidencias con sección: 'Inspección/Reefer', 'Evidencia/Tanque'…
-    Vacía (= carpeta de siempre) si no hay sección válida o la tarea no se divide en secciones."""
+# ── Rutas de evidencia: UNA sola regla para subida, video por partes y respaldo ──
+#   Evidencias/<lote>/<VIN>/<tarea>[/<sección>]/      (mismo orden que el ZIP del lote)
+_NO_VALIDOS = re.compile(r'[\\/:*?"<>|#%&{}~\x00-\x1f]')
+
+
+def nombre_seguro(valor, fallback: str = "SIN_DATO") -> str:
+    texto = _NO_VALIDOS.sub("_", str(valor or "").strip()).strip(" .")
+    return texto or fallback
+
+
+def carpeta_unidad(unit_number: str) -> str:
+    """Ruta (sin crearla) de la carpeta de la unidad: Evidencias/<lote>/<VIN>.
+    Sin VIN capturado se usa el # económico; VIN repetido en el lote se desambigua con _1, _2…
+    Si la DB falla lanza excepción: es mejor reintentar que crear una carpeta equivocada."""
+    from db import execute_read
+    filas = execute_read("SELECT id_lote, vin_number FROM unidades WHERE unit_number=%s LIMIT 1", (unit_number,))
+    meta = filas[0] if filas else {}
+    id_lote = (meta.get("id_lote") or "").strip()
+    nombre = nombre_seguro((meta.get("vin_number") or "").strip() or unit_number, unit_number)
+    if id_lote:
+        vistos: dict = {}
+        for u in execute_read("SELECT unit_number, vin_number FROM unidades WHERE id_lote=%s ORDER BY unit_number",
+                              (id_lote,)) or []:
+            v = nombre_seguro((u.get("vin_number") or "").strip() or u["unit_number"], u["unit_number"])
+            n = vistos.get(v.lower(), -1) + 1
+            vistos[v.lower()] = n
+            if str(u["unit_number"]) == str(unit_number):
+                nombre = f"{v}_{n}" if n else v
+                break
+    return f"{EVIDENCIAS_DIR}/{nombre_seguro(id_lote, 'SIN_LOTE')}/{nombre}"
+
+
+def subcarpeta_tarea(actividad, seccion=None) -> str:
+    """'<tarea>' o '<tarea>/<sección>' (la sección solo aplica a Inspección y Evidencia)."""
     import secciones as sec
-    et = sec.etiqueta(seccion)
     act = (actividad or "").strip()
-    return f"{act}/{et}" if (et and sec.aplica_a_actividad(act)) else ""
+    et = sec.etiqueta(seccion)
+    carpeta = nombre_seguro(act, "Sin actividad")
+    return f"{carpeta}/{et}" if (et and sec.aplica_a_actividad(act)) else carpeta
 
 
-def sync_video_evidencia(unit_number: str, nombre_archivo: str, contenido: bytes, unit_meta: dict = None,
-                         subcarpeta: str = "") -> dict:
-    """
-    Sube un VIDEO de evidencia a OneDrive y devuelve {'webUrl', 'item_id'}.
-    A diferencia de sync_evidencia (fotos), esta función se llama de forma
-    SÍNCRONA antes de guardar la fila en la DB, porque para video no se
-    guarda el blob completo en la base de datos -- solo la referencia --
-    así que necesitamos confirmar que la subida a OneDrive funcionó antes
-    de decidir qué guardar.
+def carpeta_evidencia(unit_number: str, asignacion_id=None, seccion=None) -> str:
+    """Crea (si no existe) y devuelve la carpeta donde va una evidencia."""
+    actividad = None
+    if asignacion_id:
+        from db import execute_read
+        a = execute_read("SELECT actividad_id AS actividad FROM asignaciones WHERE id=%s", (asignacion_id,))
+        actividad = a[0]["actividad"] if a else None
+    ruta = f"{carpeta_unidad(unit_number)}/{subcarpeta_tarea(actividad, seccion)}"
+    return _upload_with_retry(_ensure_folder, ruta)
 
-    Misma estructura de carpetas que las fotos:
-      carrier-transicold/Evidencias/<id_lote>/<unit_number>_<reefer_serial>/
-    """
-    if unit_meta is None:
-        try:
-            from db import execute_read
-            rows = execute_read(
-                "SELECT id_lote, reefer_serial FROM unidades WHERE unit_number=%s LIMIT 1",
-                (unit_number,)
-            )
-            unit_meta = rows[0] if rows else {}
-        except Exception as e:
-            logger.warning(f"[OneDrive] No se pudo obtener metadata de unidad {unit_number}: {e}")
-            unit_meta = {}
 
-    id_lote       = (unit_meta.get("id_lote") or "").strip()
-    reefer_serial = (unit_meta.get("reefer_serial") or "").strip()
-    subfolder_name = f"{unit_number}_{reefer_serial}" if reefer_serial else unit_number
-    folder_path = f"{EVIDENCIAS_DIR}/{id_lote}/{subfolder_name}" if id_lote else f"{EVIDENCIAS_DIR}/{subfolder_name}"
-    if subcarpeta:
-        folder_path += f"/{subcarpeta.strip('/')}"
+def id_de_ruta(ruta: str) -> str:
+    item = buscar_item_por_ruta(ruta)
+    if not item:
+        raise Exception(f"no existe en OneDrive: {ruta}")
+    return item["id"]
 
-    real_folder_path = _upload_with_retry(_ensure_folder, folder_path)
 
+def listar_arbol_evidencias() -> dict:
+    """Todo lo que hay bajo Evidencias/: {ruta_carpeta: {"id", "archivos": [..], "carpetas": n}}."""
+    arbol: dict = {}
+    sel = "$top=999&$select=id,name,size,webUrl,file,folder"
+
+    def _recorrer(url, ruta, item_id, nivel):
+        nodo = arbol.setdefault(ruta, {"id": item_id, "archivos": [], "carpetas": 0})
+        while url:
+            r = requests.get(url, headers={"Authorization": f"Bearer {_get_token()}"}, timeout=30)
+            if r.status_code == 404 and not item_id:
+                return                                  # aún no existe Evidencias/
+            r.raise_for_status()
+            data = r.json()
+            for it in data.get("value", []):
+                if "folder" in it:
+                    nodo["carpetas"] += 1
+                    if nivel < 6:
+                        _recorrer(f"{GRAPH_BASE}/me/drive/items/{it['id']}/children?{sel}",
+                                  f"{ruta}/{it['name']}", it["id"], nivel + 1)
+                else:
+                    nodo["archivos"].append({"id": it["id"], "name": it["name"],
+                                             "size": int(it.get("size") or 0), "webUrl": it.get("webUrl", "")})
+            url = data.get("@odata.nextLink")
+
+    _recorrer(f"{GRAPH_BASE}/me/drive/root:/{EVIDENCIAS_DIR}:/children?{sel}", EVIDENCIAS_DIR, None, 0)
+    return arbol
+
+
+def borrar_carpeta_si_vacia(item_id: str) -> bool:
+    """Borra (a la papelera) solo si OneDrive confirma en este momento que no tiene nada."""
+    r = requests.get(f"{GRAPH_BASE}/me/drive/items/{item_id}?select=id,folder",
+                     headers={"Authorization": f"Bearer {_get_token()}"}, timeout=20)
+    r.raise_for_status()
+    if (r.json().get("folder") or {}).get("childCount") != 0:
+        return False
+    _borrar_item(item_id)
+    return True
+
+
+def sync_video_evidencia(unit_number: str, nombre_archivo: str, contenido: bytes,
+                         asignacion_id=None, seccion=None) -> dict:
+    """Sube un VIDEO de forma síncrona y devuelve {'webUrl', 'item_id'}: la fila de la DB solo
+    guarda la referencia, así que hay que confirmar la subida antes de decidir qué guardar."""
+    carpeta = carpeta_evidencia(unit_number, asignacion_id, seccion)
     ext = nombre_archivo.rsplit(".", 1)[-1].lower() if "." in nombre_archivo else "mp4"
     video_mime_map = {
         "mp4": "video/mp4", "mov": "video/quicktime", "webm": "video/webm",
         "m4v": "video/x-m4v", "3gp": "video/3gpp", "avi": "video/x-msvideo", "mkv": "video/x-matroska",
     }
-    content_type = video_mime_map.get(ext, "application/octet-stream")
-    file_path = f"{real_folder_path}/{nombre_archivo}"
-
-    # Videos casi siempre superan los 4MB del upload simple -> sesión de subida
-    result = _upload_with_retry(upload_large_file, contenido, file_path, content_type)
-    web_url = result.get("webUrl", "")
-    item_id = result.get("id", "")
-    logger.info(f"[OneDrive] Video subido: {file_path} (id={item_id})")
-    return {"webUrl": web_url, "item_id": item_id}
+    file_path = f"{carpeta}/{nombre_seguro(nombre_archivo, 'video.mp4')}"
+    result = _upload_with_retry(upload_large_file, contenido, file_path,
+                                video_mime_map.get(ext, "application/octet-stream"))
+    logger.info(f"[OneDrive] Video subido: {file_path} (id={result.get('id', '')})")
+    return {"webUrl": result.get("webUrl", ""), "item_id": result.get("id", "")}
 
 
-def sync_evidencia(unit_number: str, nombre_archivo: str, contenido: bytes, unit_meta: dict = None,
-                   subcarpeta: str = "") -> str:
-    """
-    Sube una foto de evidencia a OneDrive.
-
-    Estructura de carpetas:
-      carrier-transicold/Evidencias/<id_lote>/<unit_number>_<reefer_serial>/
-
-    Si unit_meta es None, consulta la DB para obtener id_lote y reefer_serial.
-    Si la unidad no tiene esos datos, usa solo unit_number como nombre de carpeta.
-
-    Crea la jerarquía de carpetas si no existe antes de subir el archivo.
-    Incluye reintentos automáticos.
-    """
-    # ── 1. Obtener metadata de la unidad ──────────────────────────────────
-    if unit_meta is None:
-        try:
-            from db import execute_read
-            rows = execute_read(
-                "SELECT id_lote, reefer_serial FROM unidades WHERE unit_number=%s LIMIT 1",
-                (unit_number,)
-            )
-            unit_meta = rows[0] if rows else {}
-        except Exception as e:
-            logger.warning(f"[OneDrive] No se pudo obtener metadata de unidad {unit_number}: {e}")
-            unit_meta = {}
-
-    id_lote       = (unit_meta.get("id_lote") or "").strip()
-    reefer_serial = (unit_meta.get("reefer_serial") or "").strip()
-
-    # ── 2. Construir ruta de carpeta ──────────────────────────────────────
-    # Nombre de subcarpeta: "<unit_number>_<reefer_serial>" o solo "<unit_number>"
-    #
-    # IMPORTANTE: se usa reefer_serial (no reefer_model) porque es un dato
-    # inmutable una vez capturado. Antes se usaba reefer_model, que puede
-    # estar vacío al subir la primera foto y llenarse después al editar la
-    # unidad — eso generaba una carpeta NUEVA con nombre distinto para la
-    # misma unidad cada vez que cambiaba el modelo, duplicando carpetas.
-    # Con reefer_serial el path siempre resuelve igual para la misma unidad.
-    subfolder_name = f"{unit_number}_{reefer_serial}" if reefer_serial else unit_number
-
-    if id_lote:
-        folder_path = f"{EVIDENCIAS_DIR}/{id_lote}/{subfolder_name}"
-    else:
-        folder_path = f"{EVIDENCIAS_DIR}/{subfolder_name}"
-    if subcarpeta:      # sección: <unidad>/Inspección/Reefer (solo se crea si hay evidencia de esa sección)
-        folder_path += f"/{subcarpeta.strip('/')}"
-
-    # ── 3. Garantizar que la carpeta existe en OneDrive ───────────────────
-    # IMPORTANTE: usar el path sanitizado que devuelve _ensure_folder,
-    # porque los nombres de carpeta se sanitizan internamente y el path
-    # real en OneDrive puede diferir del folder_path construido arriba.
-    try:
-        real_folder_path = _upload_with_retry(_ensure_folder, folder_path)
-    except Exception as e:
-        logger.error(f"[OneDrive] No se pudo crear carpeta '{folder_path}': {e}")
-        raise
-
-    # ── 4. Subir el archivo ───────────────────────────────────────────────
+def sync_evidencia(unit_number: str, nombre_archivo: str, contenido: bytes,
+                   asignacion_id=None, seccion=None) -> str:
+    """Sube una foto a Evidencias/<lote>/<VIN>/<tarea>[/<sección>]/ y devuelve su webUrl."""
+    carpeta = carpeta_evidencia(unit_number, asignacion_id, seccion)
     ext = nombre_archivo.rsplit(".", 1)[-1].lower() if "." in nombre_archivo else "jpg"
     mime_map = {
-        "jpg": "image/jpeg", "jpeg": "image/jpeg",
-        "png": "image/png",  "gif": "image/gif",
+        "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "gif": "image/gif",
         "webp": "image/webp", "pdf": "application/pdf",
-        "mp4": "video/mp4", "mov": "video/quicktime", "webm": "video/webm",
-        "m4v": "video/x-m4v", "3gp": "video/3gpp", "avi": "video/x-msvideo", "mkv": "video/x-matroska",
     }
-    content_type = mime_map.get(ext, "application/octet-stream")
-    file_path = f"{real_folder_path}/{nombre_archivo}"
-
-    try:
-        result  = _upload_with_retry(upload_bytes, contenido, file_path, content_type)
-        web_url = result.get("webUrl", "")
-        logger.info(f"[OneDrive] Evidencia subida: {file_path}")
-        return web_url
-    except Exception as e:
-        logger.error(f"[OneDrive] Error subiendo evidencia {file_path}: {e}")
-        raise
-
-
-def sync_evidencias_lote(unit_number: str, archivos: list[tuple[str, bytes]], max_workers: int = 4) -> dict:
-    """
-    Sube múltiples evidencias en paralelo usando hilos.
-    Consulta la DB una sola vez para obtener metadata de la unidad
-    y la pasa a cada llamada individual (evita N consultas a la DB).
-    """
-    try:
-        from db import execute_read
-        rows = execute_read(
-            "SELECT id_lote, reefer_serial FROM unidades WHERE unit_number=%s LIMIT 1",
-            (unit_number,)
-        )
-        unit_meta = rows[0] if rows else {}
-    except Exception:
-        unit_meta = {}
-
-    subidas = []
-    errores = []
-
-    def _subir_uno(nombre, contenido):
-        return sync_evidencia(unit_number, nombre, contenido, unit_meta=unit_meta)
-
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        future_to_nombre = {
-            executor.submit(_subir_uno, nombre, contenido): nombre
-            for nombre, contenido in archivos
-        }
-        for future in as_completed(future_to_nombre):
-            nombre = future_to_nombre[future]
-            try:
-                url = future.result()
-                subidas.append({"archivo": nombre, "url": url})
-            except Exception as e:
-                logger.error(f"[OneDrive] Fallo en lote para {nombre}: {e}")
-                errores.append({"archivo": nombre, "error": str(e)})
-
-    return {"subidas": subidas, "errores": errores}
+    file_path = f"{carpeta}/{nombre_seguro(nombre_archivo, 'evidencia.jpg')}"
+    result = _upload_with_retry(upload_bytes, contenido, file_path, mime_map.get(ext, "application/octet-stream"))
+    logger.info(f"[OneDrive] Evidencia subida: {file_path}")
+    return result.get("webUrl", "")
 
 
 def sync_reporte_maestro(excel_bytes: bytes, fecha: str = None) -> str:
@@ -494,28 +445,9 @@ def sync_reporte_maestro(excel_bytes: bytes, fecha: str = None) -> str:
 def sync_zip_evidencias(unit_number: str, zip_bytes: bytes) -> str:
     """
     Sube el ZIP de evidencias de una unidad a la misma carpeta enriquecida:
-      carrier-transicold/Evidencias/<id_lote>/<unit_number>_<reefer_serial>/
+      carrier-transicold/Evidencias/<lote>/<VIN>/
     """
-    try:
-        from db import execute_read
-        rows = execute_read(
-            "SELECT id_lote, reefer_serial FROM unidades WHERE unit_number=%s LIMIT 1",
-            (unit_number,)
-        )
-        unit_meta = rows[0] if rows else {}
-    except Exception:
-        unit_meta = {}
-
-    id_lote       = (unit_meta.get("id_lote") or "").strip()
-    reefer_serial = (unit_meta.get("reefer_serial") or "").strip()
-    subfolder_name = f"{unit_number}_{reefer_serial}" if reefer_serial else unit_number
-    folder_path = f"{EVIDENCIAS_DIR}/{id_lote}/{subfolder_name}" if id_lote else f"{EVIDENCIAS_DIR}/{subfolder_name}"
-
-    try:
-        real_folder_path = _upload_with_retry(_ensure_folder, folder_path)
-    except Exception as e:
-        logger.error(f"[OneDrive] No se pudo crear carpeta ZIP '{folder_path}': {e}")
-        raise
+    real_folder_path = _upload_with_retry(_ensure_folder, carpeta_unidad(unit_number))
 
     nombre = f"{unit_number}_evidencias.zip"
     path   = f"{real_folder_path}/{nombre}"
@@ -797,6 +729,11 @@ def fusionar_carpeta_duplicada(
 
     # Verificar que origen quedó vacío antes de borrar
     origen_vacio = len(_listar_archivos(carpeta_origen_id)) == 0
+    if origen_vacio:      # con subcarpetas (tarea/sección) NO está vacío: borrarlo se llevaría la evidencia
+        r = requests.get(f"{GRAPH_BASE}/me/drive/items/{carpeta_origen_id}?select=id,folder",
+                         headers={"Authorization": f"Bearer {_get_token()}"}, timeout=20)
+        r.raise_for_status()
+        origen_vacio = (r.json().get("folder") or {}).get("childCount") == 0
     borrado_origen = False
     if origen_vacio and not errores:
         try:
@@ -884,26 +821,6 @@ def enviar_correo(destinatarios: list[str], asunto: str, cuerpo_html: str,
 # continúa desde el último byte confirmado.
 # ═══════════════════════════════════════════════════════════════════════════
 VIDEO_CHUNK_BYTES = 12 * 320 * 1024   # 3_932_160 — OneDrive exige múltiplos de 320 KiB
-
-
-def carpeta_evidencia_unidad(unit_number: str) -> str:
-    """Crea (si no existe) y devuelve la carpeta de evidencias de la unidad.
-    Misma estructura que fotos/videos: Evidencias/<lote>/<unidad>_<serie reefer>/"""
-    try:
-        from db import execute_read
-        rows = execute_read(
-            "SELECT id_lote, reefer_serial FROM unidades WHERE unit_number=%s LIMIT 1",
-            (unit_number,),
-        )
-        meta = rows[0] if rows else {}
-    except Exception as e:
-        logger.warning(f"[OneDrive] No se pudo leer metadata de {unit_number}: {e}")
-        meta = {}
-    id_lote = (meta.get("id_lote") or "").strip()
-    reefer_serial = (meta.get("reefer_serial") or "").strip()
-    sub = f"{unit_number}_{reefer_serial}" if reefer_serial else unit_number
-    folder = f"{EVIDENCIAS_DIR}/{id_lote}/{sub}" if id_lote else f"{EVIDENCIAS_DIR}/{sub}"
-    return _upload_with_retry(_ensure_folder, folder)
 
 
 def crear_sesion_video(onedrive_path: str) -> str:

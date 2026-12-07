@@ -206,7 +206,7 @@ async def iniciar(data: IniciarVideo, current_user=Depends(verify_token)):
             )
 
     try:
-        carpeta = await run_in_threadpool(od.carpeta_evidencia_unidad, data.unidad)
+        carpeta = await run_in_threadpool(od.carpeta_evidencia, data.unidad, data.asignacion_id, seccion_final)
         ruta = f"{carpeta}/{_nombre_unico(data.nombre, data.asignacion_id)}"
         upload_url = await run_in_threadpool(od.crear_sesion_video, ruta)
     except Exception as e:

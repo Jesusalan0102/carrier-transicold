@@ -24,7 +24,7 @@ def env(monkeypatch):
             return [{"contenido": CONTENIDO[p[0]]}]
         raise AssertionError(sql)
 
-    def subir(unit, nombre, contenido, unit_meta=None):
+    def subir(unit, nombre, contenido, **kw):
         item = f"ITEM{len(subidas) + 1}"
         subidas.append(nombre)
         tamanos[item] = len(contenido)
@@ -75,7 +75,7 @@ def test_si_el_tamano_no_coincide_no_borra_de_la_db(env, monkeypatch):
 def test_error_de_onedrive_en_un_video_no_detiene_los_demas(env, monkeypatch):
     original = er.sync_video_evidencia
 
-    def falla_el_segundo(unit, nombre, contenido, unit_meta=None):
+    def falla_el_segundo(unit, nombre, contenido, **kw):
         if "v2" in nombre:
             raise RuntimeError("OneDrive caído")
         return original(unit, nombre, contenido)
