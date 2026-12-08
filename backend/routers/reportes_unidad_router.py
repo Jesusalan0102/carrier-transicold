@@ -349,7 +349,7 @@ def exportar_envio_excel(envio_id: int, current_user=Depends(verify_token)):
     ws = wb.active
     ws.title = "Reporte de Lote"
 
-    titulo = ws.cell(1, 1, f"REPORTE DE LOTE {envio['id_lote']} — CARRIER TRANSICOLD")
+    titulo = ws.cell(1, 1, f"REPORTE DE LOTE {envio['id_lote']} — JASS TRACE")
     titulo.font = Font(name="Arial", size=13, bold=True, color="FFFFFF")
     titulo.fill = PatternFill("solid", start_color=AZUL_CORP, end_color=AZUL_CORP)
     titulo.alignment = Alignment(horizontal="center", vertical="center")
@@ -399,7 +399,7 @@ def exportar_envio_excel(envio_id: int, current_user=Depends(verify_token)):
     ) or []
 
     ws2 = wb.create_sheet("Referencia de Unidades")
-    titulo2 = ws2.cell(1, 1, f"FICHA TÉCNICA DEL LOTE {envio['id_lote']} — CARRIER TRANSICOLD")
+    titulo2 = ws2.cell(1, 1, f"FICHA TÉCNICA DEL LOTE {envio['id_lote']} — JASS TRACE")
     titulo2.font = Font(name="Arial", size=13, bold=True, color="FFFFFF")
     titulo2.fill = PatternFill("solid", start_color=AZUL_CORP, end_color=AZUL_CORP)
     titulo2.alignment = Alignment(horizontal="center", vertical="center")

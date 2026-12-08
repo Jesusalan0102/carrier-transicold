@@ -290,7 +290,7 @@ def respaldar_lo_que_se_borra(corte: date | None = None, solo_fotos: bool = Fals
                             break
                 resumen[tabla] = n
             zf.writestr("LEEME.txt",
-                        "Filas que la limpieza mensual borra de la base de datos Carrier Transicold\n"
+                        "Filas que la limpieza mensual borra de la base de datos JASS Trace\n"
                         f"Corte: se conserva desde {corte}; este archivo contiene lo ANTERIOR.\n"
                         f"Generado: {datetime.now(db_tz()).isoformat(timespec='seconds')}\n\n"
                         "- <tabla>.jsonl : una fila por línea (JSON); NULL se conserva como null.\n"

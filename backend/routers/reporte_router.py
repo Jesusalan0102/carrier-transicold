@@ -97,7 +97,7 @@ def _sheet_resumen(wb, conn):
     ws.column_dimensions["A"].width = 32
     ws.column_dimensions["B"].width = 18
 
-    titulo = ws.cell(1, 1, "REPORTE MAESTRO — CARRIER TRANSICOLD")
+    titulo = ws.cell(1, 1, "REPORTE MAESTRO — JASS TRACE")
     titulo.font = Font(name="Arial", size=14, bold=True, color="FFFFFF")
     titulo.fill = PatternFill("solid", start_color=AZUL_CORP, end_color=AZUL_CORP)
     titulo.alignment = Alignment(horizontal="center", vertical="center")
@@ -959,7 +959,7 @@ def exportar_sistema_completo(current_user=Depends(verify_token)):
         buf.seek(0)
 
         fecha_hoy = datetime.now(TZ).strftime("%Y%m%d_%H%M")
-        filename  = f"Reporte_Maestro_CarrierTransicold_{fecha_hoy}.xlsx"
+        filename  = f"Reporte_Maestro_JASSTrace_{fecha_hoy}.xlsx"
 
         return StreamingResponse(
             buf,

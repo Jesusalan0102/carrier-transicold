@@ -51,7 +51,7 @@ async def exportar_reporte_maestro(token: str = Depends(verify_token)):
             excel_file,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             headers={
-                "Content-Disposition": "attachment; filename=Reporte_Maestro_Carrier_Transicold.xlsx"
+                "Content-Disposition": "attachment; filename=Reporte_Maestro_JASSTrace.xlsx"
             }
         )
 

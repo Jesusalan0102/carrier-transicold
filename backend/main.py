@@ -74,9 +74,9 @@ from asistencia.horarios_routes import router as horarios_router
 from db import init_db
 
 app = FastAPI(
-    title="Carrier Transicold API",
+    title="JASS Trace API",
     version="2.1",
-    description="Sistema Operativo Carrier Transicold — API REST"
+    description="JASS Trace — API REST"
 )
 
 # La licencia se revisa dentro de CORS: así incluso las respuestas 403 de "licencia requerida"
@@ -182,7 +182,7 @@ async def digital_asset_links():
 # ── Health check ──────────────────────────────────────────────────────────────
 @app.get("/api/health")
 async def root():
-    return {"message": "API Carrier Transicold funcionando 🚀", "version": "2.1"}
+    return {"message": "API JASS Trace funcionando 🚀", "version": "2.1"}
 
 # ── Startup ───────────────────────────────────────────────────────────────────
 @app.on_event("startup")

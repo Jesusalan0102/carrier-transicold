@@ -16,12 +16,12 @@ BASE_STYLE = """
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
 <style>
     :root {
-        --carrier-blue: #002B5B;
-        --carrier-accent: #0057A8;
-        --carrier-light: #E8F0FB;
-        --carrier-success: #16a34a;
-        --carrier-warn: #d97706;
-        --carrier-danger: #dc2626;
+        --brand-blue: #002B5B;
+        --brand-accent: #0057A8;
+        --brand-light: #E8F0FB;
+        --brand-success: #16a34a;
+        --brand-warn: #d97706;
+        --brand-danger: #dc2626;
         --bg-page: #EEF2F9;
         --bg-page-2: #F5F7FB;
         --bg-page-3: #EAF0FB;
@@ -44,7 +44,7 @@ BASE_STYLE = """
         --border-color: #283854;
         --border-color-soft: #1f2c42;
         --shadow-soft: rgba(0,0,0,0.4);
-        --carrier-light: #1a2b45;
+        --brand-light: #1a2b45;
     }
     * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     body {
@@ -55,7 +55,7 @@ BASE_STYLE = """
         margin: 0; padding: 0; transition: background 0.25s ease;
     }
     .sidebar {
-        background: linear-gradient(180deg, var(--carrier-blue) 0%, #01418a 60%, #0056b3 100%);
+        background: linear-gradient(180deg, var(--brand-blue) 0%, #01418a 60%, #0056b3 100%);
         color: white; width: 21rem; height: 100vh; position: fixed;
         top: 0; left: 0; padding: 1.5rem 1rem; box-shadow: 4px 0 20px rgba(0,0,0,0.1);
         z-index: 100; overflow-y: auto; display: flex; flex-direction: column;
@@ -66,55 +66,55 @@ BASE_STYLE = """
     .main-content { margin-left: 21rem; padding: 2rem; padding-left: calc(2rem + 58px); min-height: 100vh; transition: margin-left 0.3s ease, padding-left 0.3s ease; }
     body.sidebar-hidden .main-content { padding-left: 2rem; }
     .main-header {
-        font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; color: var(--carrier-blue);
-        border-bottom: 3px solid var(--carrier-accent); padding-bottom: 12px; margin-bottom: 24px;
+        font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; color: var(--brand-blue);
+        border-bottom: 3px solid var(--brand-accent); padding-bottom: 12px; margin-bottom: 24px;
         display: flex; align-items: center; gap: 12px;
     }
     body.theme-dark .main-header { color: #cfe0ff; }
     .section-title {
-        font-size: 0.92rem; font-weight: 700; color: var(--carrier-blue);
-        border-left: 4px solid var(--carrier-accent); padding: 9px 14px;
+        font-size: 0.92rem; font-weight: 700; color: var(--brand-blue);
+        border-left: 4px solid var(--brand-accent); padding: 9px 14px;
         margin: 22px 0 14px 0; background: var(--bg-surface); border-radius: 0 8px 8px 0;
         box-shadow: 0 2px 8px var(--shadow-soft);
     }
     body.theme-dark .section-title { color: #cfe0ff; }
     .time-badge {
-        background: var(--carrier-blue); color: white; padding: 6px 16px;
+        background: var(--brand-blue); color: white; padding: 6px 16px;
         border-radius: 24px; font-size: 0.82rem; font-weight: 600;
         box-shadow: 0 2px 8px rgba(0,43,91,0.25); display: inline-block;
     }
-    .kpi-wrap { background: var(--bg-surface); border-radius: 16px; padding: 20px 22px 18px; text-align: center; box-shadow: 0 4px 20px var(--shadow-soft); border-top: 5px solid var(--carrier-accent); transition: transform 0.2s, background 0.25s; position: relative; overflow: hidden; }
+    .kpi-wrap { background: var(--bg-surface); border-radius: 16px; padding: 20px 22px 18px; text-align: center; box-shadow: 0 4px 20px var(--shadow-soft); border-top: 5px solid var(--brand-accent); transition: transform 0.2s, background 0.25s; position: relative; overflow: hidden; }
     .kpi-wrap::after { content: ''; position: absolute; top: 0; right: 0; width: 60px; height: 60px; background: rgba(0,87,168,0.04); border-radius: 0 0 0 60px; }
     .kpi-wrap:hover { transform: translateY(-3px); box-shadow: 0 8px 28px var(--shadow-soft); }
-    .kpi-wrap.green  { border-top-color: var(--carrier-success); }
-    .kpi-wrap.amber  { border-top-color: var(--carrier-warn); }
-    .kpi-wrap.red    { border-top-color: var(--carrier-danger); }
+    .kpi-wrap.green  { border-top-color: var(--brand-success); }
+    .kpi-wrap.amber  { border-top-color: var(--brand-warn); }
+    .kpi-wrap.red    { border-top-color: var(--brand-danger); }
     .kpi-wrap.purple { border-top-color: #7c3aed; }
     .kpi-num { font-size: 2.4rem; font-weight: 800; line-height: 1.1; color: var(--text-primary); }
-    .kpi-wrap.green  .kpi-num { color: var(--carrier-success); }
-    .kpi-wrap.amber  .kpi-num { color: var(--carrier-warn); }
-    .kpi-wrap.red    .kpi-num { color: var(--carrier-danger); }
+    .kpi-wrap.green  .kpi-num { color: var(--brand-success); }
+    .kpi-wrap.amber  .kpi-num { color: var(--brand-warn); }
+    .kpi-wrap.red    .kpi-num { color: var(--brand-danger); }
     .kpi-wrap.purple .kpi-num { color: #7c3aed; }
     .kpi-lbl { font-size: 0.73rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 6px; }
     .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 8px; color: #e0eaff; font-weight: 500; margin-bottom: 4px; text-decoration: none; transition: background 0.2s; }
     .nav-item i { font-size: 18px; flex-shrink: 0; }
     .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.15); color: white; }
-    .btn-primary { background: linear-gradient(135deg, var(--carrier-blue) 0%, var(--carrier-accent) 100%); color: white; border: none; border-radius: 10px; padding: 14px 20px; font-weight: 600; font-size: 1rem; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; width: 100%; text-align: center; }
+    .btn-primary { background: linear-gradient(135deg, var(--brand-blue) 0%, var(--brand-accent) 100%); color: white; border: none; border-radius: 10px; padding: 14px 20px; font-weight: 600; font-size: 1rem; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; width: 100%; text-align: center; }
     .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,43,91,0.3); }
-    .btn-danger { background: var(--carrier-danger); color: white; border: none; border-radius: 10px; padding: 14px 20px; font-weight: 600; font-size: 1rem; cursor: pointer; width: 100%; text-align: center; }
-    .btn-success { background: var(--carrier-success); color: white; border: none; border-radius: 10px; padding: 14px 20px; font-weight: 600; font-size: 1rem; cursor: pointer; width: 100%; text-align: center; }
-    .btn-warning { background: var(--carrier-warn); color: white; border: none; border-radius: 10px; padding: 14px 20px; font-weight: 600; font-size: 1rem; cursor: pointer; width: 100%; text-align: center; }
+    .btn-danger { background: var(--brand-danger); color: white; border: none; border-radius: 10px; padding: 14px 20px; font-weight: 600; font-size: 1rem; cursor: pointer; width: 100%; text-align: center; }
+    .btn-success { background: var(--brand-success); color: white; border: none; border-radius: 10px; padding: 14px 20px; font-weight: 600; font-size: 1rem; cursor: pointer; width: 100%; text-align: center; }
+    .btn-warning { background: var(--brand-warn); color: white; border: none; border-radius: 10px; padding: 14px 20px; font-weight: 600; font-size: 1rem; cursor: pointer; width: 100%; text-align: center; }
     input, textarea, select { border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; font-size: 16px; transition: border-color 0.2s; width: 100%; margin-bottom: 12px; background: var(--bg-surface); color: var(--text-primary); }
-    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--carrier-accent); box-shadow: 0 0 0 3px rgba(0,87,168,0.1); }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--brand-accent); box-shadow: 0 0 0 3px rgba(0,87,168,0.1); }
     table { width: 100%; border-collapse: collapse; background: var(--bg-surface); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px var(--shadow-soft); }
-    th { background: var(--bg-surface-2); padding: 12px; text-align: left; font-weight: 600; color: var(--carrier-blue); border-bottom: 2px solid var(--border-color); }
+    th { background: var(--bg-surface-2); padding: 12px; text-align: left; font-weight: 600; color: var(--brand-blue); border-bottom: 2px solid var(--border-color); }
     body.theme-dark th { color: #cfe0ff; }
     td { padding: 12px; border-bottom: 1px solid var(--border-color-soft); color: var(--text-primary); }
     .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
-    .bloqueo-card { background: #fef2f2; border: 1.5px solid #fca5a5; border-left: 5px solid var(--carrier-danger); border-radius: 10px; padding: 14px 18px; margin: 8px 0; }
+    .bloqueo-card { background: #fef2f2; border: 1.5px solid #fca5a5; border-left: 5px solid var(--brand-danger); border-radius: 10px; padding: 14px 18px; margin: 8px 0; }
     .evidencia-info { background: #eff6ff; border: 1px solid #bfdbfe; border-left: 5px solid #3b82f6; border-radius: 10px; padding: 12px 18px; margin-bottom: 14px; }
-    .inv-info-bar { background: linear-gradient(90deg, var(--carrier-blue) 0%, var(--carrier-accent) 100%); color: white; padding: 14px 20px; border-radius: 12px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
-    .tv-field-badge { background: var(--carrier-light); border: 1px solid #c3d4f0; border-radius: 8px; padding: 6px 12px; font-size: 0.82rem; color: var(--carrier-blue); font-weight: 600; display: inline-block; margin-bottom: 8px; }
+    .inv-info-bar { background: linear-gradient(90deg, var(--brand-blue) 0%, var(--brand-accent) 100%); color: white; padding: 14px 20px; border-radius: 12px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+    .tv-field-badge { background: var(--brand-light); border: 1px solid #c3d4f0; border-radius: 8px; padding: 6px 12px; font-size: 0.82rem; color: var(--brand-blue); font-weight: 600; display: inline-block; margin-bottom: 8px; }
     body.theme-dark .tv-field-badge { color: #cfe0ff; border-color: #2c4570; }
     /* Visor: ocultar botones de acción */
     body.visor-mode .btn-primary,
@@ -135,7 +135,7 @@ BASE_STYLE = """
     .modal-content .btn-primary, .modal-content .btn-danger, .modal-content .btn-success { margin-top: 8px; }
     .hamburger {
         display: flex; position: fixed; top: 14px; left: 14px; z-index: 300;
-        background: var(--carrier-blue); color: white; border: none; border-radius: 10px;
+        background: var(--brand-blue); color: white; border: none; border-radius: 10px;
         width: 44px; height: 44px; font-size: 1.3rem; cursor: pointer;
         box-shadow: 0 4px 12px rgba(0,43,91,0.35); align-items: center; justify-content: center;
         transition: left 0.3s ease;
@@ -209,13 +209,13 @@ BASE_STYLE = """
     .global-search-item-titulo { font-weight: 600; font-size: 0.92rem; }
 
     /* ══════════════════════════════════════════════════════════════════
-       TEMA CARRIER v2 — apariencia del tablero "Indicadores por Técnico"
+       TEMA JASS TRACE v2 — apariencia del tablero "Indicadores por Técnico"
        (colores muestreados de la imagen de referencia)
        ══════════════════════════════════════════════════════════════════ */
     :root {
-        --carrier-blue: #062F67;         /* encabezado, barras de panel, cabeceras de tabla */
-        --carrier-accent: #1655A2;       /* elemento activo del menú */
-        --carrier-light: #E7F1FE;        /* cajas de nota / fondos suaves */
+        --brand-blue: #062F67;         /* encabezado, barras de panel, cabeceras de tabla */
+        --brand-accent: #1655A2;       /* elemento activo del menú */
+        --brand-light: #E7F1FE;        /* cajas de nota / fondos suaves */
         --bg-page: #F3F7FC; --bg-page-2: #F5F9FE; --bg-page-3: #F1F6FC;
         --bg-surface-2: #F8FBFF;
         --border-color: #D5E4F8; --border-color-soft: #E6EEF8;
@@ -228,8 +228,8 @@ BASE_STYLE = """
     /* Sidebar: azul marino plano con brillo azul en la esquina inferior */
     .sidebar { background: linear-gradient(200deg, #04295E 58%, #07439D 100%); padding: 1.1rem 1rem; box-shadow: none; }
     body.theme-dark .sidebar { background: linear-gradient(200deg, #060d1a 58%, #0a2552 100%); }
-    .brand-chip { display: inline-block; background: #fff; border-radius: 999px; padding: 7px 18px; }
-    .brand-chip img { width: 128px; display: block; }
+    .brand-chip { display: inline-block; background: transparent; padding: 0; }
+    .brand-chip img { width: 92px; height: 92px; border-radius: 50%; display: block; }
     .side-tag { text-align: center; color: #C9DBF5; font-size: .8rem; margin: 12px 0 0; }
     .nav-item { border-radius: 0; margin: 0 -1rem 2px; padding: 13px 1.35rem; color: #fff; font-weight: 500; font-size: .98rem; gap: 14px; }
     .nav-item i { font-size: 21px; }
@@ -279,17 +279,17 @@ BASE_STYLE = """
                 border-radius: 10px; box-shadow: 0 1px 3px var(--shadow-soft); }
     .kpi-wrap::after { display: none; }
     .kpi-wrap:hover { transform: none; box-shadow: 0 2px 8px var(--shadow-soft); }
-    .kpi-wrap.green  { border-top: 3px solid var(--carrier-success); }
-    .kpi-wrap.amber  { border-top: 3px solid var(--carrier-warn); }
-    .kpi-wrap.red    { border-top: 3px solid var(--carrier-danger); }
+    .kpi-wrap.green  { border-top: 3px solid var(--brand-success); }
+    .kpi-wrap.amber  { border-top: 3px solid var(--brand-warn); }
+    .kpi-wrap.red    { border-top: 3px solid var(--brand-danger); }
     .kpi-wrap.purple { border-top: 3px solid #7c3aed; }
-    .kpi-num { color: var(--carrier-blue); font-weight: 700; letter-spacing: -0.02em; }
+    .kpi-num { color: var(--brand-blue); font-weight: 700; letter-spacing: -0.02em; }
     body.theme-dark .kpi-num { color: #cfe0ff; }
     .kpi-lbl { text-transform: none; letter-spacing: 0; font-size: .82rem; font-weight: 600; color: var(--text-primary); }
-    .section-title { background: var(--carrier-blue); color: #fff; border-left: none; border-radius: 8px; padding: 9px 16px; font-size: .95rem; box-shadow: none; }
+    .section-title { background: var(--brand-blue); color: #fff; border-left: none; border-radius: 8px; padding: 9px 16px; font-size: .95rem; box-shadow: none; }
     body.theme-dark .section-title { background: #12305f; color: #fff; }
     table { border: 1px solid var(--border-color); border-radius: 10px; box-shadow: none; }
-    th { background: var(--carrier-blue); color: #fff; border-bottom: none; font-weight: 700; }
+    th { background: var(--brand-blue); color: #fff; border-bottom: none; font-weight: 700; }
     body.theme-dark th { background: #12305f; color: #fff; }
     tbody tr:nth-child(even) td { background: #F4F7FD; }
     body.theme-dark tbody tr:nth-child(even) td { background: var(--bg-surface-2); }
@@ -311,14 +311,14 @@ def pagina_con_menu(titulo: str, contenido: str, pagina_activa: str = "", extra_
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>{titulo} – Carrier Transicold</title>
+        <title>{titulo} – JASS Trace</title>
         <!-- PWA / iOS meta tags -->
         <link rel="manifest" href="/static/manifest.json">
         <meta name="theme-color" content="#002B5B">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-        <meta name="apple-mobile-web-app-title" content="Carrier">
+        <meta name="apple-mobile-web-app-title" content="JASS Trace">
         <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
         <link rel="apple-touch-icon" sizes="152x152" href="/static/icons/icon-152.png">
         <link rel="apple-touch-icon" sizes="192x192" href="/static/icons/icon-192.png">
@@ -350,7 +350,7 @@ def pagina_con_menu(titulo: str, contenido: str, pagina_activa: str = "", extra_
         <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
         <div class="sidebar" id="sidebar">
             <div style="text-align:center; margin-bottom:24px;">
-                <span class="brand-chip"><img src="https://raw.githubusercontent.com/Jesusalan0102/app-escaneo-series/main/carrierlogo.jpg" alt="Carrier"></span>
+                <span class="brand-chip"><img src="/static/jass-logo.png" alt="JASS Trace"></span>
                 <p style="color:#c3d4f0; font-size:0.8rem; margin-top:8px;">Sistema Operativo</p>
             </div>
             <div style="margin-bottom:20px;padding:14px 12px;background:rgba(255,255,255,0.07);border-radius:14px;">
@@ -915,13 +915,13 @@ async def login():
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Carrier Transicold – Login</title>
+        <title>JASS Trace – Login</title>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <style>
             * { box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
             body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; background: linear-gradient(135deg, #EEF2F9 0%, #F5F7FB 60%, #EAF0FB 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; padding: 20px; }
             .login-card { background: white; padding: 40px 32px; border-radius: 20px; box-shadow: 0 12px 40px rgba(0,43,91,0.18); max-width: 400px; width: 100%; text-align: center; }
-            .login-card img { width: 280px; max-width: 100%; border-radius: 12px; margin-bottom: 20px; }
+            .login-card img { width: 170px; max-width: 100%; border-radius: 50%; margin-bottom: 20px; }
             .login-card h2 { color: #002B5B; font-weight: 800; font-size: 1.5rem; margin-bottom: 4px; }
             .login-card p { color: #6b7280; font-size: 0.9rem; margin-bottom: 24px; }
             input { border: 1px solid #d1d5db; border-radius: 10px; padding: 12px; width: 100%; margin-bottom: 16px; font-size: 16px; transition: border-color 0.2s; }
@@ -949,10 +949,10 @@ async def login():
     </head>
     <body>
         <div id="splashScreen" aria-hidden="true">
-            <span>Los más fríos de México</span>
+            <span>JASS Trace</span>
         </div>
         <div class="login-card">
-            <img src="https://raw.githubusercontent.com/Jesusalan0102/app-escaneo-series/main/carrierlogo.jpg">
+            <img src="/static/jass-logo.png">
             <h2>Sistema Operativo</h2>
             <p>Panel de Acceso</p>
             <form id="loginForm">
@@ -1052,10 +1052,10 @@ async def dashboard():
         .kpi-icon { position:absolute; top:14px; right:16px; font-size:1.3rem; opacity:0.35; }
         .alert-strip { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:28px; }
         .alert-chip { display:flex; align-items:center; gap:8px; background:var(--bg-surface); border-radius:10px; padding:10px 16px; font-size:0.82rem; font-weight:600; color:var(--text-secondary); box-shadow:0 2px 8px var(--shadow-soft); border-left:4px solid #d1d5db; }
-        .alert-chip.hot { border-left-color:var(--carrier-danger); color:var(--carrier-danger); }
+        .alert-chip.hot { border-left-color:var(--brand-danger); color:var(--brand-danger); }
         .alert-chip .n { font-size:1rem; font-weight:800; }
         .chart-card { background:var(--bg-surface); border-radius:16px; padding:20px; box-shadow:0 4px 12px var(--shadow-soft); min-height:380px; display:flex; flex-direction:column; }
-        .chart-card-hdr { font-size:0.95rem; font-weight:700; color:var(--carrier-blue); margin-bottom:8px; }
+        .chart-card-hdr { font-size:0.95rem; font-weight:700; color:var(--brand-blue); margin-bottom:8px; }
         body.theme-dark .chart-card-hdr { color:#cfe0ff; }
         .chart-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--text-secondary); text-align:center; gap:8px; }
         .chart-empty .ico { font-size:2rem; opacity:0.4; }
@@ -1069,8 +1069,8 @@ async def dashboard():
             border-radius:12px 12px 0 0; cursor:pointer; user-select:none; border:1px solid var(--border-color);
             border-bottom:none; position:relative; top:1px; transition:background 0.15s, color 0.15s;
         }
-        .browser-tab:hover { background:var(--carrier-light); }
-        .browser-tab.active { background:var(--bg-surface); color:var(--carrier-blue); box-shadow:0 -3px 10px var(--shadow-soft); }
+        .browser-tab:hover { background:var(--brand-light); }
+        .browser-tab.active { background:var(--bg-surface); color:var(--brand-blue); box-shadow:0 -3px 10px var(--shadow-soft); }
         body.theme-dark .browser-tab.active { color:#cfe0ff; }
         .tab-panels-wrap { background:var(--bg-surface); border:1px solid var(--border-color); border-radius:0 12px 12px 12px; padding:22px; box-shadow:0 4px 12px var(--shadow-soft); }
         .tab-panel { display:none; }
@@ -1084,14 +1084,14 @@ async def dashboard():
         #schedFullscreenWrap.sched-fullscreen-active .sched-scroll { max-height:none; }
         table.sched-tbl { border-collapse:separate; border-spacing:0; font-size:0.74rem; min-width:1400px; background:var(--bg-surface); table-layout:fixed; }
         table.sched-tbl th, table.sched-tbl td { border-right:1px solid var(--border-color-soft); border-bottom:1px solid var(--border-color-soft); padding:0; white-space:nowrap; overflow:hidden; }
-        table.sched-tbl thead th { background:var(--carrier-blue); color:white; padding:8px 6px; font-weight:700; text-align:center; position:sticky; top:0; z-index:2; }
+        table.sched-tbl thead th { background:var(--brand-blue); color:white; padding:8px 6px; font-weight:700; text-align:center; position:sticky; top:0; z-index:2; }
         body.theme-dark table.sched-tbl thead th { background:#0a1830; }
         table.sched-tbl thead th.weekend-hdr { background:#111827; }
         table.sched-tbl td.weekend-cell { background:#111827; }
         table.sched-tbl td.sticky-col, table.sched-tbl th.sticky-col { position:sticky; left:0; z-index:1; background:var(--bg-surface); }
         table.sched-tbl th.sticky-col { z-index:3; }
         table.sched-tbl .cell-input { width:100%; height:100%; border:none; border-radius:0; margin:0; padding:6px 8px; font-size:0.74rem; background:transparent; color:var(--text-primary); box-sizing:border-box; }
-        table.sched-tbl .cell-input:focus { outline:2px solid var(--carrier-accent); outline-offset:-2px; box-shadow:none; }
+        table.sched-tbl .cell-input:focus { outline:2px solid var(--brand-accent); outline-offset:-2px; box-shadow:none; }
         table.sched-tbl .day-input { text-align:center; padding:6px 2px; }
         table.sched-tbl .qty-input { text-align:center; }
         table.sched-tbl .col-resizer { position:absolute; right:0; top:0; bottom:0; width:6px; cursor:col-resize; z-index:4; }
@@ -1105,13 +1105,13 @@ async def dashboard():
         #schedFullscreenWrap.sched-fullscreen-active .sched-scroll { flex:1; }
         .sched-fs-btn { margin-left:auto; }
         table.sched-tbl .model-input { }
-        table.sched-tbl .owner-input { color:var(--carrier-blue); font-weight:700; }
+        table.sched-tbl .owner-input { color:var(--brand-blue); font-weight:700; }
         body.theme-dark table.sched-tbl .owner-input { color:#5b9bf0; }
         table.sched-tbl .notes-input { background:#fdebd3; }
         body.theme-dark table.sched-tbl .notes-input { background:#3a2c15; }
-        table.sched-tbl .lote-input { text-align:center; font-weight:700; color:var(--carrier-success); }
-        table.sched-tbl .lote-input.mismatch { color:var(--carrier-warn); }
-        table.sched-tbl .del-row-btn { background:none; border:none; color:var(--carrier-danger); cursor:pointer; font-size:0.95rem; padding:6px; }
+        table.sched-tbl .lote-input { text-align:center; font-weight:700; color:var(--brand-success); }
+        table.sched-tbl .lote-input.mismatch { color:var(--brand-warn); }
+        table.sched-tbl .del-row-btn { background:none; border:none; color:var(--brand-danger); cursor:pointer; font-size:0.95rem; padding:6px; }
         table.sched-tbl .del-row-btn:hover { opacity:0.7; }
         .sched-total-row td { background:var(--bg-surface-2); font-weight:700; }
     </style>
@@ -1147,7 +1147,7 @@ async def dashboard():
     <!-- Modal: Gestionar columnas ocultas del dashboard -->
     <div id="columnas-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;align-items:center;justify-content:center;">
         <div style="background:white;border-radius:12px;max-width:420px;width:92%;max-height:80vh;overflow-y:auto;padding:24px;">
-            <h3 style="margin-top:0;color:var(--carrier-blue);"><i class="ti ti-settings" aria-hidden="true" style="vertical-align:-2px;margin-right:6px;"></i>Columnas del dashboard</h3>
+            <h3 style="margin-top:0;color:var(--brand-blue);"><i class="ti ti-settings" aria-hidden="true" style="vertical-align:-2px;margin-right:6px;"></i>Columnas del dashboard</h3>
             <p style="color:var(--text-secondary);font-size:.85rem;">Desmarca una actividad para ocultarla de la tabla. Puedes volver a mostrarla cuando quieras.</p>
             <div id="columnas-modal-body" style="display:flex;flex-direction:column;gap:8px;margin:16px 0;"></div>
             <button class="btn-primary" style="width:100%;" onclick="document.getElementById('columnas-modal').style.display='none'">Cerrar</button>
@@ -1239,7 +1239,7 @@ async def dashboard():
 
             <h4 style="margin:22px 0 8px; font-size:0.95rem; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
                 <span><i class="ti ti-trophy" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;"></i>Score final ponderado (0-100)</span>
-                <button onclick="exportarKpiScore()" style="padding:8px 16px; font-size:13px; font-weight:600; background:var(--carrier-blue); color:white; border:none; border-radius:8px; cursor:pointer;">📊 Exportar reporte</button>
+                <button onclick="exportarKpiScore()" style="padding:8px 16px; font-size:13px; font-weight:600; background:var(--brand-blue); color:white; border:none; border-radius:8px; cursor:pointer;">📊 Exportar reporte</button>
             </h4>
             <div id="kpiScoreTabla" style="overflow-x:auto;">
                 <p style="color:var(--text-secondary);">Cargando…</p>
@@ -1623,7 +1623,7 @@ async def dashboard():
                     cont.innerHTML = '<p style="color:var(--text-secondary);">Solo administradores y líderes pueden ver esta vista.</p>';
                     return;
                 }
-                if (!res.ok) { cont.innerHTML = '<p style="color:var(--carrier-danger);">Error al cargar los KPIs.</p>'; return; }
+                if (!res.ok) { cont.innerHTML = '<p style="color:var(--brand-danger);">Error al cargar los KPIs.</p>'; return; }
                 const data = await res.json();
                 if (!data.tecnicos.length) {
                     cont.innerHTML = '<p style="color:var(--text-secondary);">Sin datos en esta ventana de tiempo.</p>';
@@ -1636,8 +1636,8 @@ async def dashboard():
                 data.tecnicos.forEach(t => {
                     const pctTardanza = t.pct_tardanza;
                     const colorPct = pctTardanza === null ? '' :
-                        (pctTardanza >= 30 ? 'color:var(--carrier-danger);font-weight:700;' :
-                         pctTardanza >= 10 ? 'color:var(--carrier-warn);font-weight:700;' : 'color:var(--carrier-success);font-weight:700;');
+                        (pctTardanza >= 30 ? 'color:var(--brand-danger);font-weight:700;' :
+                         pctTardanza >= 10 ? 'color:var(--brand-warn);font-weight:700;' : 'color:var(--brand-success);font-weight:700;');
                     html += `<tr>
                         <td style="text-align:left;font-weight:700;">${t.tecnico_display}</td>
                         <td>${t.tickets_cerrados}</td>
@@ -1652,7 +1652,7 @@ async def dashboard():
                 html += '</tbody></table>';
                 cont.innerHTML = html;
             } catch (e) {
-                cont.innerHTML = '<p style="color:var(--carrier-danger);">Error al cargar los KPIs.</p>';
+                cont.innerHTML = '<p style="color:var(--brand-danger);">Error al cargar los KPIs.</p>';
             }
         }
 
@@ -1678,7 +1678,7 @@ async def dashboard():
             cont.innerHTML = '<p style="color:var(--text-secondary);">Cargando…</p>';
             try {
                 const res = await window.fetchAuth('/api/dashboard/kpis_custom/metricas');
-                if (!res.ok) { cont.innerHTML = '<p style="color:var(--carrier-danger);">Error al cargar.</p>'; return; }
+                if (!res.ok) { cont.innerHTML = '<p style="color:var(--brand-danger);">Error al cargar.</p>'; return; }
                 const metricas = await res.json();
 
                 let suma = 0;
@@ -1708,9 +1708,9 @@ async def dashboard():
 
                 suma = Math.round(suma * 10) / 10;
                 sumaEl.textContent = `Suma de pesos: ${suma}%`;
-                sumaEl.style.color = suma === 100 ? 'var(--carrier-success)' : 'var(--carrier-warn)';
+                sumaEl.style.color = suma === 100 ? 'var(--brand-success)' : 'var(--brand-warn)';
             } catch (e) {
-                cont.innerHTML = '<p style="color:var(--carrier-danger);">Error al cargar.</p>';
+                cont.innerHTML = '<p style="color:var(--brand-danger);">Error al cargar.</p>';
             }
         }
 
@@ -1742,7 +1742,7 @@ async def dashboard():
                     cont.innerHTML = '<p style="color:var(--text-secondary);">Solo administradores y líderes pueden ver esto.</p>';
                     return;
                 }
-                if (!res.ok) { cont.innerHTML = '<p style="color:var(--carrier-danger);">Error al cargar.</p>'; return; }
+                if (!res.ok) { cont.innerHTML = '<p style="color:var(--brand-danger);">Error al cargar.</p>'; return; }
                 const data = await res.json();
 
                 const metricasManuales = data.metricas.filter(m => !m.es_automatica);
@@ -1763,7 +1763,7 @@ async def dashboard():
                     const suf = m.unidad ? ' (' + m.unidad + ')' : '';
                     html += `<th title="${(m.descripcion || '').replace(/"/g, '&quot;')}">${m.nombre}${suf}
                         <br><a href="#" onclick="eliminarMetricaCustom(${m.id}, '${m.nombre.replace(/'/g, "\\'")}'); return false;"
-                           style="font-size:0.7rem; color:var(--carrier-danger); text-decoration:none;">quitar</a></th>`;
+                           style="font-size:0.7rem; color:var(--brand-danger); text-decoration:none;">quitar</a></th>`;
                 });
                 html += '</tr></thead><tbody>';
                 data.tecnicos.forEach(t => {
@@ -1780,7 +1780,7 @@ async def dashboard():
                 html += '</tbody></table>';
                 cont.innerHTML = html;
             } catch (e) {
-                cont.innerHTML = '<p style="color:var(--carrier-danger);">Error al cargar.</p>';
+                cont.innerHTML = '<p style="color:var(--brand-danger);">Error al cargar.</p>';
             }
         }
 
@@ -1809,12 +1809,12 @@ async def dashboard():
             try {
                 const res = await window.fetchAuth(
                     `/api/dashboard/kpis_score?dias=${dias}&periodo=${encodeURIComponent(periodo)}`);
-                if (!res.ok) { cont.innerHTML = '<p style="color:var(--carrier-danger);">Error al calcular el score.</p>'; return; }
+                if (!res.ok) { cont.innerHTML = '<p style="color:var(--brand-danger);">Error al calcular el score.</p>'; return; }
                 const data = await res.json();
 
                 let aviso = '';
                 if (data.advertencia) {
-                    aviso = `<p style="color:var(--carrier-warn); font-size:0.85rem;">⚠️ ${data.advertencia}</p>`;
+                    aviso = `<p style="color:var(--brand-warn); font-size:0.85rem;">⚠️ ${data.advertencia}</p>`;
                 }
                 if (!data.tecnicos.length) {
                     cont.innerHTML = aviso + '<p style="color:var(--text-secondary);">Sin técnicos para calcular.</p>';
@@ -1825,8 +1825,8 @@ async def dashboard():
                 data.tecnicos.forEach(t => {
                     const score = t.score_final;
                     const color = score === null ? 'var(--text-secondary)'
-                        : score >= 90 ? 'var(--carrier-success)'
-                        : score >= 70 ? 'var(--carrier-warn)' : 'var(--carrier-danger)';
+                        : score >= 90 ? 'var(--brand-success)'
+                        : score >= 70 ? 'var(--brand-warn)' : 'var(--brand-danger)';
                     const detalleTxt = t.detalle.map(d =>
                         `${d.metrica}: ${d.valor_crudo}${d.unidad ? d.unidad : ''} → ${d.score}pts × ${d.peso}%`
                     ).join(' · ') || 'Sin datos en este periodo/ventana';
@@ -1839,7 +1839,7 @@ async def dashboard():
                 html += '</tbody></table>';
                 cont.innerHTML = html;
             } catch (e) {
-                cont.innerHTML = '<p style="color:var(--carrier-danger);">Error al calcular el score.</p>';
+                cont.innerHTML = '<p style="color:var(--brand-danger);">Error al calcular el score.</p>';
             }
         }
 
@@ -2159,7 +2159,7 @@ async def dashboard():
                 const loteModelosRow = [...new Set(loteUnidadesRow.map(u => u.reefer_model).filter(Boolean))];
                 const loteModeloHtml = loteModelosRow.length
                     ? `<div style="font-size:.68rem;color:var(--text-secondary);line-height:1.15;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${loteModelosRow.join(', ').replace(/"/g, '&quot;')}">${loteModelosRow.join(', ')}</div>`
-                    : (loteSinCoincidencia ? `<div style="font-size:.68rem;color:var(--carrier-warn);line-height:1.15;margin-top:2px;" title="Este lote no existe en la tabla de unidades. Revisa si hay un error de captura.">⚠ sin unidades</div>` : '');
+                    : (loteSinCoincidencia ? `<div style="font-size:.68rem;color:var(--brand-warn);line-height:1.15;margin-top:2px;" title="Este lote no existe en la tabla de unidades. Revisa si hay un error de captura.">⚠ sin unidades</div>` : '');
                 const liberadasColor = qty > 0 ? (coincide ? '#16a34a' : '#d97706') : 'var(--text-secondary)';
                 const filaOcultaStyle = f.oculto ? ' style="opacity:.55;"' : '';
                 const badgeOculto = f.oculto ? ` <span title="Lote oculto" style="font-size:.7rem;background:#fde68a;color:#7d6608;padding:1px 5px;border-radius:6px;">🙈 oculto</span>` : '';
@@ -2282,7 +2282,7 @@ async def dashboard():
                 });
 
                 let html = '';
-                if (sinLote > 0) html += `<p style="color:var(--carrier-warn);font-size:.85rem;">${sinLote} fila(s) seleccionada(s) sin lote se omitieron.</p>`;
+                if (sinLote > 0) html += `<p style="color:var(--brand-warn);font-size:.85rem;">${sinLote} fila(s) seleccionada(s) sin lote se omitieron.</p>`;
                 lotes.forEach(idLote => {
                     const unidades = schedUnidadesPorLote[idLote] || [];
                     const modelos = [...new Set(unidades.map(u => u.reefer_model).filter(Boolean))];
@@ -2446,7 +2446,7 @@ async def asignaciones():
 
         async function cargarSolicitudes() {
             const lista = document.getElementById('listaSolicitudes');
-            lista.innerHTML = '<p style="color:var(--carrier-warn);">Cargando solicitudes...</p>';
+            lista.innerHTML = '<p style="color:var(--brand-warn);">Cargando solicitudes...</p>';
             try {
                 const res = await fetchAuth('/api/asignaciones/?estado=solicitado');
                 if (!res.ok) throw new Error('Error ' + res.status);
@@ -2468,7 +2468,7 @@ async def asignaciones():
                 lista.innerHTML = html;
             } catch (err) {
                 console.error(err);
-                lista.innerHTML = '<p style="color:var(--carrier-danger);">Error al cargar solicitudes. Intenta recargar.</p>';
+                lista.innerHTML = '<p style="color:var(--brand-danger);">Error al cargar solicitudes. Intenta recargar.</p>';
             }
 
             const [unidadesRes, tecnicosRes] = await Promise.all([fetchAuth('/api/unidades/'), fetchAuth('/api/usuarios/')]);
@@ -2486,7 +2486,7 @@ async def asignaciones():
             const unidad = document.getElementById('unidad').value, tecnico = document.getElementById('tecnico').value, actividad = document.getElementById('actividad').value;
             const msgDiv = document.getElementById('msgAsignacion');
             if (!unidad || !tecnico || !actividad) return alert('Completa los campos');
-            msgDiv.innerHTML = '<p style="color:var(--carrier-warn);">Verificando...</p>';
+            msgDiv.innerHTML = '<p style="color:var(--brand-warn);">Verificando...</p>';
             try {
                 const res = await fetchAuth('/api/asignaciones/');
                 if (!res.ok) throw new Error('Error al verificar');
@@ -2501,9 +2501,9 @@ async def asignaciones():
                 }
                 if (completadas.length > 0 && !confirm('Esta actividad ya fue completada anteriormente. ¿Deseas crear una nueva orden?')) { msgDiv.innerHTML = ''; return; }
                 await fetchAuth('/api/asignaciones/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unidad, tecnico, actividad_id: actividad, estado: 'pendiente' }) });
-                msgDiv.innerHTML = '<p style="color:var(--carrier-success);">✅ Orden creada correctamente.</p>';
+                msgDiv.innerHTML = '<p style="color:var(--brand-success);">✅ Orden creada correctamente.</p>';
                 cargarSolicitudes();
-            } catch (err) { msgDiv.innerHTML = `<p style="color:var(--carrier-danger);">Error: ${err.message}</p>`; }
+            } catch (err) { msgDiv.innerHTML = `<p style="color:var(--brand-danger);">Error: ${err.message}</p>`; }
         });
         cargarSolicitudes();
     </script>
@@ -2533,8 +2533,8 @@ async def tickets():
             let html = '';
             if (tickets.length) tickets.forEach(t => {
                 const estado = t.atendido ? (t.reporte_enviado ? '🟢 Completado' : '🟡 Atendido (sin reporte)') : '🔴 No atendido';
-                const color = t.atendido ? (t.reporte_enviado ? 'var(--carrier-success)' : 'var(--carrier-warn)') : 'var(--carrier-danger)';
-                html += `<div style="border-left:6px solid ${color}; background:white; padding:16px; margin-bottom:12px; border-radius:0 12px 12px 0; box-shadow:0 2px 8px rgba(0,0,0,0.05);"><span style="font-size:1.5rem; font-weight:800; color:var(--carrier-blue);">#${t.ticket_num}</span><span class="badge" style="background:${color}; color:white;">${estado}</span><p><b>Unidad:</b> ${t.unit_number} | <b>VIN:</b> ${t.vin_number || 'N/D'}</p><p><b>Descripción:</b> ${t.descripcion}</p><small>Creado por: ${t.creado_por} · ${t.fecha_creacion}</small>${t.reporte_archivo_url ? `<p style="margin:8px 0 0;"><a href="${t.reporte_archivo_url}" target="_blank" style="color:var(--carrier-blue);font-weight:600;">📎 Ver reporte adjunto</a></p>` : ''}${!t.atendido && window.role === 'admin' ? `<button class="btn-danger" onclick="eliminarTicket(${t.id})">🗑️</button>` : ''}${t.atendido && !t.reporte_enviado ? `<button class="btn-primary" onclick="marcarReporte(${t.id})">📤 Marcar reporte enviado</button>` : ''}</div>`;
+                const color = t.atendido ? (t.reporte_enviado ? 'var(--brand-success)' : 'var(--brand-warn)') : 'var(--brand-danger)';
+                html += `<div style="border-left:6px solid ${color}; background:white; padding:16px; margin-bottom:12px; border-radius:0 12px 12px 0; box-shadow:0 2px 8px rgba(0,0,0,0.05);"><span style="font-size:1.5rem; font-weight:800; color:var(--brand-blue);">#${t.ticket_num}</span><span class="badge" style="background:${color}; color:white;">${estado}</span><p><b>Unidad:</b> ${t.unit_number} | <b>VIN:</b> ${t.vin_number || 'N/D'}</p><p><b>Descripción:</b> ${t.descripcion}</p><small>Creado por: ${t.creado_por} · ${t.fecha_creacion}</small>${t.reporte_archivo_url ? `<p style="margin:8px 0 0;"><a href="${t.reporte_archivo_url}" target="_blank" style="color:var(--brand-blue);font-weight:600;">📎 Ver reporte adjunto</a></p>` : ''}${!t.atendido && window.role === 'admin' ? `<button class="btn-danger" onclick="eliminarTicket(${t.id})">🗑️</button>` : ''}${t.atendido && !t.reporte_enviado ? `<button class="btn-primary" onclick="marcarReporte(${t.id})">📤 Marcar reporte enviado</button>` : ''}</div>`;
             });
             if (!html) html = '<p>📋 No hay tickets.</p>'; document.getElementById('ticketsList').innerHTML = html;
             const [unidadesRes, tecnicosRes] = await Promise.all([fetchAuth('/api/unidades/'), fetchAuth('/api/usuarios/')]);
@@ -3148,20 +3148,20 @@ async def usuarios():
             border-radius: 14px;
             overflow: hidden;
             box-shadow: 0 4px 16px var(--shadow-soft);
-            border-top: 5px solid var(--carrier-accent);
+            border-top: 5px solid var(--brand-accent);
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
         .perfil-card:hover { transform: translateY(-4px); box-shadow: 0 10px 28px var(--shadow-soft); }
-        .perfil-card.role-admin  { border-top-color: var(--carrier-blue); }
-        .perfil-card.role-tecnico { border-top-color: var(--carrier-success); }
-        .perfil-card.role-visor  { border-top-color: var(--carrier-warn); }
+        .perfil-card.role-admin  { border-top-color: var(--brand-blue); }
+        .perfil-card.role-tecnico { border-top-color: var(--brand-success); }
+        .perfil-card.role-visor  { border-top-color: var(--brand-warn); }
         .perfil-foto {
             width: 100%; aspect-ratio: 1/1; object-fit: cover;
             background: var(--bg-surface-2); display: block;
         }
         .perfil-foto-placeholder {
             width: 100%; aspect-ratio: 1/1;
-            background: linear-gradient(135deg, var(--bg-surface-2), var(--carrier-light));
+            background: linear-gradient(135deg, var(--bg-surface-2), var(--brand-light));
             display: flex; align-items: center; justify-content: center;
             font-size: 3.5rem;
         }
@@ -3170,21 +3170,21 @@ async def usuarios():
         .perfil-puesto {
             display: inline-block; font-size: 0.72rem; font-weight: 700;
             letter-spacing: 0.5px; text-transform: uppercase;
-            color: white; background: var(--carrier-accent);
+            color: white; background: var(--brand-accent);
             padding: 3px 10px; border-radius: 20px; margin-bottom: 10px;
         }
-        .perfil-card.role-admin  .perfil-puesto { background: var(--carrier-blue); }
-        .perfil-card.role-tecnico .perfil-puesto { background: var(--carrier-success); }
-        .perfil-card.role-visor  .perfil-puesto { background: var(--carrier-warn); }
+        .perfil-card.role-admin  .perfil-puesto { background: var(--brand-blue); }
+        .perfil-card.role-tecnico .perfil-puesto { background: var(--brand-success); }
+        .perfil-card.role-visor  .perfil-puesto { background: var(--brand-warn); }
         .perfil-acciones { display: flex; gap: 6px; flex-wrap: wrap; }
         .btn-sm {
             padding: 5px 10px; font-size: 0.75rem; font-weight: 600;
             border: none; border-radius: 8px; cursor: pointer; transition: opacity 0.15s;
         }
         .btn-sm:hover { opacity: 0.82; }
-        .btn-sm-blue   { background: var(--carrier-accent); color: white; }
-        .btn-sm-amber  { background: var(--carrier-warn);   color: white; }
-        .btn-sm-red    { background: var(--carrier-danger);  color: white; }
+        .btn-sm-blue   { background: var(--brand-accent); color: white; }
+        .btn-sm-amber  { background: var(--brand-warn);   color: white; }
+        .btn-sm-red    { background: var(--brand-danger);  color: white; }
     </style>
 
     <div class="section-title">👥 Equipo Operativo</div>
@@ -3245,7 +3245,7 @@ async def usuarios():
 
                 document.getElementById('teamGrid').innerHTML = html || '<p style="color:var(--text-secondary);">No hay usuarios registrados.</p>';
             } catch (err) {
-                document.getElementById('teamGrid').innerHTML = '<p style="color:var(--carrier-danger);">Error al cargar usuarios.</p>';
+                document.getElementById('teamGrid').innerHTML = '<p style="color:var(--brand-danger);">Error al cargar usuarios.</p>';
             }
         }
 
@@ -3259,9 +3259,9 @@ async def usuarios():
             modal.innerHTML = `
                 <div style="background:var(--bg-surface);border-radius:20px;padding:28px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,43,91,0.25);animation:fadeInP 0.2s ease;">
                     <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
-                        <div style="background:var(--carrier-light);border-radius:12px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🖼</div>
+                        <div style="background:var(--brand-light);border-radius:12px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🖼</div>
                         <div>
-                            <h3 style="margin:0;color:var(--carrier-blue);font-size:1.1rem;font-weight:800;">Editar Perfil</h3>
+                            <h3 style="margin:0;color:var(--brand-blue);font-size:1.1rem;font-weight:800;">Editar Perfil</h3>
                             <p style="margin:2px 0 0;font-size:0.82rem;color:var(--text-secondary);">Usuario: <b>${username}</b></p>
                         </div>
                     </div>
@@ -3272,11 +3272,11 @@ async def usuarios():
                         <div style="position:relative;display:inline-block;">
                             <img id="fotoPreview"
                                 src="${fotoActual || ''}"
-                                style="width:100px;height:100px;border-radius:50%;object-fit:cover;border:3px solid var(--carrier-accent);display:${fotoActual ? 'block' : 'none'};">
+                                style="width:100px;height:100px;border-radius:50%;object-fit:cover;border:3px solid var(--brand-accent);display:${fotoActual ? 'block' : 'none'};">
                             <div id="fotoPlaceholder"
-                                style="width:100px;height:100px;border-radius:50%;background:var(--carrier-light);display:${fotoActual ? 'none' : 'inline-flex'};align-items:center;justify-content:center;font-size:2.6rem;border:3px solid var(--border-color);">👤</div>
+                                style="width:100px;height:100px;border-radius:50%;background:var(--brand-light);display:${fotoActual ? 'none' : 'inline-flex'};align-items:center;justify-content:center;font-size:2.6rem;border:3px solid var(--border-color);">👤</div>
                             <!-- Botón cámara encima de la foto -->
-                            <label for="inputArchivoFoto" style="position:absolute;bottom:2px;right:2px;background:var(--carrier-blue);color:white;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:0.9rem;box-shadow:0 2px 6px rgba(0,0,0,0.25);" title="Cambiar foto">📷</label>
+                            <label for="inputArchivoFoto" style="position:absolute;bottom:2px;right:2px;background:var(--brand-blue);color:white;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:0.9rem;box-shadow:0 2px 6px rgba(0,0,0,0.25);" title="Cambiar foto">📷</label>
                         </div>
                         <p style="font-size:0.75rem;color:var(--text-secondary);margin:8px 0 0;">Toca 📷 para subir foto desde tu dispositivo</p>
                     </div>
@@ -3285,19 +3285,19 @@ async def usuarios():
                     <input id="inputArchivoFoto" type="file" accept="image/*" style="display:none;" onchange="cargarFotoArchivo(this)">
 
                     <!-- Nombre completo -->
-                    <label style="font-size:0.82rem;font-weight:700;color:var(--carrier-blue);display:block;margin-bottom:4px;">Nombre completo</label>
+                    <label style="font-size:0.82rem;font-weight:700;color:var(--brand-blue);display:block;margin-bottom:4px;">Nombre completo</label>
                     <input id="inputNombreCompleto" type="text" placeholder="Ej: Carlos Ramírez" value="${nombreActual || ''}" style="margin-bottom:14px;">
                     <p style="font-size:0.75rem;color:var(--text-secondary);margin:-10px 0 14px;">Este nombre se usará en gráficas y horarios en lugar del usuario (${username}).</p>
 
                     <!-- Puesto -->
-                    <label style="font-size:0.82rem;font-weight:700;color:var(--carrier-blue);display:block;margin-bottom:4px;">Puesto / Cargo</label>
+                    <label style="font-size:0.82rem;font-weight:700;color:var(--brand-blue);display:block;margin-bottom:4px;">Puesto / Cargo</label>
                     <input id="inputPuesto" type="text" placeholder="Ej: Jefe de Operaciones, Técnico..." value="${puestoActual}" style="margin-bottom:4px;">
 
-                    <p id="perfilError" style="color:var(--carrier-danger);font-size:0.82rem;min-height:18px;margin:6px 0 14px;"></p>
+                    <p id="perfilError" style="color:var(--brand-danger);font-size:0.82rem;min-height:18px;margin:6px 0 14px;"></p>
 
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                         <button onclick="document.getElementById('modalPerfil').remove()" style="background:var(--bg-surface-2);color:var(--text-primary);border:1px solid var(--border-color);border-radius:10px;padding:13px;font-weight:600;font-size:0.9rem;cursor:pointer;">✖ Cancelar</button>
-                        <button id="btnGuardarPerfil" onclick="guardarPerfil(${userId})" style="background:linear-gradient(135deg,var(--carrier-blue),var(--carrier-accent));color:white;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:0.9rem;cursor:pointer;">💾 Guardar</button>
+                        <button id="btnGuardarPerfil" onclick="guardarPerfil(${userId})" style="background:linear-gradient(135deg,var(--brand-blue),var(--brand-accent));color:white;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:0.9rem;cursor:pointer;">💾 Guardar</button>
                     </div>
                 </div>
                 <style>@keyframes fadeInP{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}</style>`;
@@ -3381,20 +3381,20 @@ async def usuarios():
                     <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
                         <div style="background:#fef3c7;border-radius:12px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🔑</div>
                         <div>
-                            <h3 style="margin:0;color:var(--carrier-blue);font-size:1.1rem;font-weight:800;">Cambiar Contraseña</h3>
+                            <h3 style="margin:0;color:var(--brand-blue);font-size:1.1rem;font-weight:800;">Cambiar Contraseña</h3>
                             <p style="margin:2px 0 0;font-size:0.82rem;color:var(--text-secondary);">Usuario: <b>${username}</b></p>
                         </div>
                     </div>
                     <hr style="border:none;border-top:1px solid var(--border-color);margin:18px 0;">
-                    <label style="font-size:0.85rem;font-weight:700;color:var(--carrier-blue);display:block;margin-bottom:6px;">Nueva contraseña</label>
+                    <label style="font-size:0.85rem;font-weight:700;color:var(--brand-blue);display:block;margin-bottom:6px;">Nueva contraseña</label>
                     <div style="position:relative;">
                         <input id="inputNuevaPwd" type="password" placeholder="Escribe la nueva contraseña" style="width:100%;">
                         <span onclick="togglePwd()" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:1.1rem;">👁</span>
                     </div>
-                    <p id="pwdError" style="color:var(--carrier-danger);font-size:0.82rem;min-height:18px;margin:4px 0 12px;"></p>
+                    <p id="pwdError" style="color:var(--brand-danger);font-size:0.82rem;min-height:18px;margin:4px 0 12px;"></p>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                         <button onclick="document.getElementById('modalPassword').remove()" style="background:var(--bg-surface-2);color:var(--text-primary);border:1px solid var(--border-color);border-radius:10px;padding:13px;font-weight:600;font-size:0.95rem;cursor:pointer;">✖ Cancelar</button>
-                        <button id="btnGuardarPwd" onclick="guardarPassword(${userId})" style="background:linear-gradient(135deg,var(--carrier-blue),var(--carrier-accent));color:white;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:0.95rem;cursor:pointer;">💾 Guardar</button>
+                        <button id="btnGuardarPwd" onclick="guardarPassword(${userId})" style="background:linear-gradient(135deg,var(--brand-blue),var(--brand-accent));color:white;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:0.95rem;cursor:pointer;">💾 Guardar</button>
                     </div>
                 </div>
                 <style>@keyframes fadeInP{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}</style>`;
@@ -5965,7 +5965,7 @@ async def mis_tareas():
                 if (t.actividad_id === 'Toma de Series') btn += `<button class="btn-primary" onclick="tomarSeries(${t.id})">🔢 Ingresar Series</button>`;
             }
             btn += `<button class="btn-primary" onclick="abrirTransferirQR(${t.id})">🔄 Transferir</button>`;
-            return `<div style="background:white; border-radius:12px; padding:16px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,0.05); display:flex; justify-content:space-between; align-items:center;"><div><b>${t.actividad_id}</b><br><span class="badge" style="background:${t.estado === 'pendiente' ? 'var(--carrier-warn)' : 'var(--carrier-success)'}; color:white;">${t.estado}</span></div><div>${btn}</div></div>`;
+            return `<div style="background:white; border-radius:12px; padding:16px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,0.05); display:flex; justify-content:space-between; align-items:center;"><div><b>${t.actividad_id}</b><br><span class="badge" style="background:${t.estado === 'pendiente' ? 'var(--brand-warn)' : 'var(--brand-success)'}; color:white;">${t.estado}</span></div><div>${btn}</div></div>`;
         }
 
         // ── Panel de una unidad (Opción B): pantalla dedicada al abrir la unidad ──
@@ -5995,7 +5995,7 @@ async def mis_tareas():
                 document.body.appendChild(overlay);
             }
             let html = `
-                <div style="background:var(--carrier-blue);color:white;padding:16px 18px 16px 70px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:2;">
+                <div style="background:var(--brand-blue);color:white;padding:16px 18px 16px 70px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:2;">
                     <button onclick="cerrarPanelUnidad()" style="background:rgba(255,255,255,0.15);border:none;color:white;border-radius:50%;width:36px;height:36px;font-size:1.1rem;cursor:pointer;flex:0 0 auto;">←</button>
                     <h2 style="margin:0;font-size:1.15rem;">🚚 Unidad ${unidad}</h2>
                 </div>
@@ -6095,18 +6095,18 @@ async def mis_tareas():
                 html = '<p>✅ No tienes tareas activas.</p>';
             } else {
                 lotesOrdenados.forEach(lote => {
-                    html += `<div style="font-size:0.78rem;font-weight:700;color:var(--carrier-blue);text-transform:uppercase;letter-spacing:0.4px;margin:18px 0 8px;padding-left:2px;">📦 Lote ${lote}</div>`;
+                    html += `<div style="font-size:0.78rem;font-weight:700;color:var(--brand-blue);text-transform:uppercase;letter-spacing:0.4px;margin:18px 0 8px;padding-left:2px;">📦 Lote ${lote}</div>`;
                     porLote[lote].forEach(u => {
                         const g = porUnidad[u];
                         const tieneEnProceso = g.activas.some(t => t.estado === 'en_proceso');
                         html += `
                         <div onclick="abrirPanelUnidad('${u}')" style="background:white;border-radius:12px;padding:14px 16px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,0.05);display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
                             <div style="display:flex;align-items:center;gap:10px;">
-                                <span style="font-size:1.05rem;font-weight:700;color:var(--carrier-blue);">🚚 ${u}</span>
-                                ${tieneEnProceso ? '<span class="badge" style="background:var(--carrier-success);color:white;">en proceso</span>' : ''}
+                                <span style="font-size:1.05rem;font-weight:700;color:var(--brand-blue);">🚚 ${u}</span>
+                                ${tieneEnProceso ? '<span class="badge" style="background:var(--brand-success);color:white;">en proceso</span>' : ''}
                             </div>
                             <div style="display:flex;align-items:center;gap:8px;">
-                                ${g.activas.length ? `<span class="badge" style="background:var(--carrier-warn);color:white;">${g.activas.length} tarea${g.activas.length !== 1 ? 's' : ''}</span>` : ''}
+                                ${g.activas.length ? `<span class="badge" style="background:var(--brand-warn);color:white;">${g.activas.length} tarea${g.activas.length !== 1 ? 's' : ''}</span>` : ''}
                                 ${g.solicitadas.length ? `<span class="badge" style="background:#a78bfa;color:white;">${g.solicitadas.length} solicitud${g.solicitadas.length !== 1 ? 'es' : ''}</span>` : ''}
                                 <span style="color:#9ca3af;">›</span>
                             </div>
@@ -6759,13 +6759,13 @@ async def mis_tareas():
                     <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
                         <div style="background:#f0fdf4;border-radius:12px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">✅</div>
                         <div>
-                            <h3 style="margin:0;color:var(--carrier-blue);font-size:1.2rem;font-weight:800;">Finalizar Actividad</h3>
+                            <h3 style="margin:0;color:var(--brand-blue);font-size:1.2rem;font-weight:800;">Finalizar Actividad</h3>
                             <p style="margin:2px 0 0;font-size:0.82rem;color:#6b7280;">Agrega evidencia fotográfica y un comentario antes de cerrar esta tarea.</p>
                         </div>
                     </div>
                     <hr style="border:none;border-top:1px solid #e5e7eb;margin:18px 0;">
 
-                    <label style="font-size:0.85rem;font-weight:700;color:var(--carrier-blue);display:block;margin-bottom:6px;">📸 Evidencia fotográfica o de video</label>
+                    <label style="font-size:0.85rem;font-weight:700;color:var(--brand-blue);display:block;margin-bottom:6px;">📸 Evidencia fotográfica o de video</label>
                     ${fotosPrevias > 0 ? `<p style="font-size:0.8rem;color:#16a34a;margin:0 0 8px;">✔ Ya tienes ${fotosPrevias} archivo(s) guardado(s) para esta actividad. Puedes agregar más o continuar.</p>` : ''}
                     <button type="button" id="btnAbrirCamaraEvid" style="width:100%;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;border-radius:10px;padding:12px;font-weight:700;font-size:0.88rem;cursor:pointer;margin-bottom:8px;">📷 Tomar fotos o video con la cámara</button>
                     ${usaSecciones ? `<p style="font-size:0.78rem;color:#92400e;margin:0 0 8px;">Esta tarea se divide en secciones: <b>${cfgSecc.secciones.map(x => x.etiqueta).join(' · ')}</b>. En la cámara elige la sección arriba de la pantalla antes de capturar.</p>` : ''}
@@ -6778,9 +6778,9 @@ async def mis_tareas():
                     <div id="estadoVideosGaleria" style="font-size:12px;color:#92400e;margin-bottom:6px;"></div>
                     <div id="servidorConteo" style="font-size:12px;font-weight:600;margin-bottom:8px;"></div>
 
-                    <label style="font-size:0.85rem;font-weight:700;color:var(--carrier-blue);display:block;margin-bottom:6px;">👥 ¿La trabajaste en equipo?</label>
+                    <label style="font-size:0.85rem;font-weight:700;color:var(--brand-blue);display:block;margin-bottom:6px;">👥 ¿La trabajaste en equipo?</label>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-                        <button type="button" id="btnSolo" onclick="_toggleEquipo(false)" style="border:1.5px solid var(--carrier-blue);background:var(--carrier-blue);color:white;border-radius:10px;padding:10px;font-weight:700;font-size:0.85rem;cursor:pointer;">🧍 Trabajé solo</button>
+                        <button type="button" id="btnSolo" onclick="_toggleEquipo(false)" style="border:1.5px solid var(--brand-blue);background:var(--brand-blue);color:white;border-radius:10px;padding:10px;font-weight:700;font-size:0.85rem;cursor:pointer;">🧍 Trabajé solo</button>
                         <button type="button" id="btnEquipo" onclick="_toggleEquipo(true)" style="border:1.5px solid #d1d5db;background:white;color:#374151;border-radius:10px;padding:10px;font-weight:700;font-size:0.85rem;cursor:pointer;">👥 Trabajé en equipo</button>
                     </div>
                     <div id="equipoSeccion" style="display:none;margin-bottom:14px;">
@@ -6788,14 +6788,14 @@ async def mis_tareas():
                         <div id="equipoCheckboxes" style="display:flex;flex-wrap:wrap;gap:8px;font-size:0.85rem;color:#9ca3af;max-height:220px;overflow-y:auto;">Cargando compañeros...</div>
                     </div>
 
-                    <label style="font-size:0.85rem;font-weight:700;color:var(--carrier-blue);display:block;margin-bottom:6px;">📝 Comentario del técnico</label>
+                    <label style="font-size:0.85rem;font-weight:700;color:var(--brand-blue);display:block;margin-bottom:6px;">📝 Comentario del técnico</label>
                     <textarea id="comentarioTexto" rows="4" placeholder="Describe brevemente el trabajo realizado, observaciones, etc." style="width:100%;border:1.5px solid #d1d5db;border-radius:12px;padding:12px;font-size:0.95rem;resize:vertical;font-family:inherit;transition:border-color 0.2s;"></textarea>
                     ${esTicket ? `
-                    <label style="font-size:0.85rem;font-weight:700;color:var(--carrier-blue);display:block;margin:14px 0 6px;">📎 Adjuntar reporte del ticket (Word o PDF) — opcional</label>
+                    <label style="font-size:0.85rem;font-weight:700;color:var(--brand-blue);display:block;margin:14px 0 6px;">📎 Adjuntar reporte del ticket (Word o PDF) — opcional</label>
                     <input type="file" id="reporteTicketArchivo" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="width:100%;border:1.5px solid #d1d5db;border-radius:12px;padding:10px;font-size:0.88rem;font-family:inherit;">
                     <p style="margin:4px 0 0;font-size:0.78rem;color:#6b7280;">Formatos permitidos: .pdf, .doc, .docx — máx. 20 MB. Este archivo solo aplica para tickets.</p>
                     ` : ''}
-                    <p id="comentarioError" style="color:var(--carrier-danger);font-size:0.82rem;min-height:18px;margin:4px 0 12px;"></p>
+                    <p id="comentarioError" style="color:var(--brand-danger);font-size:0.82rem;min-height:18px;margin:4px 0 12px;"></p>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                         <button onclick="document.getElementById('modalFinalizar').remove()" style="background:#f1f5f9;color:#374151;border:none;border-radius:10px;padding:13px;font-weight:600;font-size:0.95rem;cursor:pointer;">✖ Cancelar</button>
                         <button id="btnConfirmarFinalizar" onclick="confirmarFinalizar(${id})" style="background:linear-gradient(135deg,#16a34a,#15803d);color:white;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:0.95rem;cursor:pointer;">✅ Confirmar y Finalizar</button>
@@ -6880,9 +6880,9 @@ async def mis_tareas():
             seccion.style.display = esEquipo ? 'block' : 'none';
 
             if (esEquipo) {
-                btnEquipo.style.background = 'var(--carrier-blue)';
+                btnEquipo.style.background = 'var(--brand-blue)';
                 btnEquipo.style.color = 'white';
-                btnEquipo.style.borderColor = 'var(--carrier-blue)';
+                btnEquipo.style.borderColor = 'var(--brand-blue)';
                 btnSolo.style.background = 'white';
                 btnSolo.style.color = '#374151';
                 btnSolo.style.borderColor = '#d1d5db';
@@ -6891,9 +6891,9 @@ async def mis_tareas():
                     _cargarEquipoCheckboxes();
                 }
             } else {
-                btnSolo.style.background = 'var(--carrier-blue)';
+                btnSolo.style.background = 'var(--brand-blue)';
                 btnSolo.style.color = 'white';
-                btnSolo.style.borderColor = 'var(--carrier-blue)';
+                btnSolo.style.borderColor = 'var(--brand-blue)';
                 btnEquipo.style.background = 'white';
                 btnEquipo.style.color = '#374151';
                 btnEquipo.style.borderColor = '#d1d5db';
@@ -7402,7 +7402,7 @@ async def solicitud():
             }
             if (d.limite > 0) {
                 infoDiv.textContent = `Tareas activas: ${d.mis_activas} de ${d.limite}`;
-                infoDiv.style.color = d.mis_activas >= d.limite ? 'var(--carrier-danger)' : '';
+                infoDiv.style.color = d.mis_activas >= d.limite ? 'var(--brand-danger)' : '';
             } else { infoDiv.textContent = ''; }
         }
 
@@ -7423,8 +7423,8 @@ async def solicitud():
         async function soltarTarea(id) {
             if (!confirm('¿Soltar esta tarea? Quedará disponible para que otro técnico la tome.')) return;
             const r = await fetchAuth('/api/asignaciones/' + id + '/soltar', { method: 'POST' });
-            if (!r.ok) { let d = 'No se pudo soltar la tarea'; try { d = (await r.json()).detail || d; } catch (_) {} msgDiv.innerHTML = `<p style="color:var(--carrier-danger);">${esc(d)}</p>`; }
-            else { msgDiv.innerHTML = '<p style="color:var(--carrier-success);">↩️ Tarea liberada. Otro técnico ya puede tomarla.</p>'; }
+            if (!r.ok) { let d = 'No se pudo soltar la tarea'; try { d = (await r.json()).detail || d; } catch (_) {} msgDiv.innerHTML = `<p style="color:var(--brand-danger);">${esc(d)}</p>`; }
+            else { msgDiv.innerHTML = '<p style="color:var(--brand-success);">↩️ Tarea liberada. Otro técnico ya puede tomarla.</p>'; }
             refrescarTodo();
         }
 
@@ -7434,11 +7434,11 @@ async def solicitud():
         document.getElementById('solicitudForm').addEventListener('submit', async (e) => {
             e.preventDefault(); const unidad = selUnidad.value, actividad = selActividad.value;
             if (!unidad || !actividad) return alert('Selecciona unidad y actividad');
-            msgDiv.innerHTML = '<p style="color:var(--carrier-warn);">Asignando...</p>';
+            msgDiv.innerHTML = '<p style="color:var(--brand-warn);">Asignando...</p>';
             // El servidor valida duplicados, completadas y el límite, y asigna de forma atómica.
             const crearRes = await fetchAuth('/api/asignaciones/tomar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unidad, actividad_id: actividad, tecnico: username }) });
-            if (!crearRes.ok) { let d = 'No se pudo tomar la tarea'; try { d = (await crearRes.json()).detail || d; } catch (_) {} msgDiv.innerHTML = `<p style="color:var(--carrier-danger);">${esc(d)}</p>`; refrescarTodo(); return; }
-            msgDiv.innerHTML = '<p style="color:var(--carrier-success);">✅ Tarea asignada. Ya aparece en <a href="/app/mis-tareas">Mis tareas</a>.</p>'; refrescarTodo();
+            if (!crearRes.ok) { let d = 'No se pudo tomar la tarea'; try { d = (await crearRes.json()).detail || d; } catch (_) {} msgDiv.innerHTML = `<p style="color:var(--brand-danger);">${esc(d)}</p>`; refrescarTodo(); return; }
+            msgDiv.innerHTML = '<p style="color:var(--brand-success);">✅ Tarea asignada. Ya aparece en <a href="/app/mis-tareas">Mis tareas</a>.</p>'; refrescarTodo();
         });
 
         // Actualización en vivo: cuando otro técnico toma/suelta/inicia/termina algo, la lista se refresca sola
@@ -7475,8 +7475,8 @@ async def mis_tickets():
                         ? (t.reporte_enviado ? '🟢 Completado' : '🟡 Atendido (sin reporte)')
                         : '🔴 No atendido';
                     const color = t.atendido
-                        ? (t.reporte_enviado ? 'var(--carrier-success)' : 'var(--carrier-warn)')
-                        : 'var(--carrier-danger)';
+                        ? (t.reporte_enviado ? 'var(--brand-success)' : 'var(--brand-warn)')
+                        : 'var(--brand-danger)';
 
                     let acciones = '';
                     if (!t.atendido) {
@@ -7489,12 +7489,12 @@ async def mis_tickets():
                         <div style="border-left:6px solid ${color}; background:white; padding:16px; margin-bottom:12px; border-radius:0 12px 12px 0; box-shadow:0 2px 8px rgba(0,0,0,0.05);">
                             <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
                                 <div>
-                                    <span style="font-size:1.5rem; font-weight:800; color:var(--carrier-blue);">#${t.ticket_num}</span>
+                                    <span style="font-size:1.5rem; font-weight:800; color:var(--brand-blue);">#${t.ticket_num}</span>
                                     <span class="badge" style="background:${color}; color:white; margin-left:8px;">${estado}</span>
                                     <p style="margin:8px 0 4px;"><b>Unidad:</b> ${t.unit_number} | <b>VIN:</b> ${t.vin_number || 'N/D'}</p>
                                     <p style="margin:4px 0;"><b>Descripción:</b> ${t.descripcion}</p>
                                     <small style="color:#6b7280;">Creado: ${t.fecha_creacion}</small>
-                                    ${t.reporte_archivo_url ? `<p style="margin:8px 0 0;"><a href="${t.reporte_archivo_url}" target="_blank" style="color:var(--carrier-blue);font-weight:600;">📎 Ver reporte adjunto</a></p>` : ''}
+                                    ${t.reporte_archivo_url ? `<p style="margin:8px 0 0;"><a href="${t.reporte_archivo_url}" target="_blank" style="color:var(--brand-blue);font-weight:600;">📎 Ver reporte adjunto</a></p>` : ''}
                                 </div>
                                 <div style="display:flex; align-items:center;">${acciones}</div>
                             </div>
@@ -7522,22 +7522,22 @@ async def mis_tickets():
             modal.innerHTML = `
                 <div style="background:white;border-radius:20px;padding:32px;width:90%;max-width:520px;box-shadow:0 20px 60px rgba(0,43,91,0.25);animation:fadeIn 0.2s ease;">
                     <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
-                        <div style="background:var(--carrier-light);border-radius:12px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">📋</div>
+                        <div style="background:var(--brand-light);border-radius:12px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">📋</div>
                         <div>
-                            <h3 style="margin:0;color:var(--carrier-blue);font-size:1.2rem;font-weight:800;">Reporte Final del Ticket</h3>
+                            <h3 style="margin:0;color:var(--brand-blue);font-size:1.2rem;font-weight:800;">Reporte Final del Ticket</h3>
                             <p style="margin:2px 0 0;font-size:0.82rem;color:#6b7280;">Este reporte quedará registrado y cerrará el ticket en verde.</p>
                         </div>
                     </div>
                     <hr style="border:none;border-top:1px solid #e5e7eb;margin:18px 0;">
-                    <label style="font-size:0.85rem;font-weight:700;color:var(--carrier-blue);display:block;margin-bottom:6px;">📝 Descripción del trabajo realizado</label>
+                    <label style="font-size:0.85rem;font-weight:700;color:var(--brand-blue);display:block;margin-bottom:6px;">📝 Descripción del trabajo realizado</label>
                     <textarea id="reporteTexto" rows="5" placeholder="Describe detalladamente las acciones realizadas, piezas cambiadas, diagnóstico, etc." style="width:100%;border:1.5px solid #d1d5db;border-radius:12px;padding:12px;font-size:0.95rem;resize:vertical;font-family:inherit;transition:border-color 0.2s;"></textarea>
-                    <label style="font-size:0.85rem;font-weight:700;color:var(--carrier-blue);display:block;margin:14px 0 6px;">📎 Adjuntar reporte (Word o PDF) — opcional</label>
+                    <label style="font-size:0.85rem;font-weight:700;color:var(--brand-blue);display:block;margin:14px 0 6px;">📎 Adjuntar reporte (Word o PDF) — opcional</label>
                     <input type="file" id="reporteArchivo" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="width:100%;border:1.5px solid #d1d5db;border-radius:12px;padding:10px;font-size:0.88rem;font-family:inherit;">
                     <p style="margin:4px 0 0;font-size:0.78rem;color:#6b7280;">Formatos permitidos: .pdf, .doc, .docx — máx. 20 MB</p>
-                    <p id="reporteError" style="color:var(--carrier-danger);font-size:0.82rem;min-height:18px;margin:4px 0 12px;"></p>
+                    <p id="reporteError" style="color:var(--brand-danger);font-size:0.82rem;min-height:18px;margin:4px 0 12px;"></p>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
                         <button onclick="document.getElementById('modalReporte').remove()" style="background:#f1f5f9;color:#374151;border:none;border-radius:10px;padding:13px;font-weight:600;font-size:0.95rem;cursor:pointer;">✖ Cancelar</button>
-                        <button id="btnEnviarReporte" onclick="confirmarReporte(${ticketId})" style="background:linear-gradient(135deg,var(--carrier-blue),var(--carrier-accent));color:white;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:0.95rem;cursor:pointer;">📤 Enviar y Cerrar Ticket</button>
+                        <button id="btnEnviarReporte" onclick="confirmarReporte(${ticketId})" style="background:linear-gradient(135deg,var(--brand-blue),var(--brand-accent));color:white;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:0.95rem;cursor:pointer;">📤 Enviar y Cerrar Ticket</button>
                     </div>
                 </div>
                 <style>@keyframes fadeIn{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}</style>`;
@@ -7595,22 +7595,22 @@ async def pagina_juegos():
     contenido = """
     <style>
         .juegos-tabs { display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
-        .juegos-tab { padding:10px 20px; border-radius:10px; border:none; background:#eef2f7; color:var(--carrier-blue); font-weight:700; cursor:pointer; font-size:0.9rem; }
-        .juegos-tab.active { background:var(--carrier-blue); color:white; }
+        .juegos-tab { padding:10px 20px; border-radius:10px; border:none; background:#eef2f7; color:var(--brand-blue); font-weight:700; cursor:pointer; font-size:0.9rem; }
+        .juegos-tab.active { background:var(--brand-blue); color:white; }
         .juegos-layout { display:grid; grid-template-columns:1fr 260px; gap:20px; align-items:start; }
         @media (max-width:800px) { .juegos-layout { grid-template-columns:1fr; } }
         .juegos-card { background:white; border-radius:16px; padding:20px; box-shadow:0 2px 10px rgba(0,0,0,0.06); }
         .memoria-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; max-width:420px; margin:0 auto; }
-        .memoria-celda { aspect-ratio:1; background:var(--carrier-blue); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.8rem; cursor:pointer; user-select:none; transition:transform .15s; }
+        .memoria-celda { aspect-ratio:1; background:var(--brand-blue); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.8rem; cursor:pointer; user-select:none; transition:transform .15s; }
         .memoria-celda.volteada, .memoria-celda.encontrada { background:#eef2f7; }
         .memoria-celda.encontrada { opacity:0.55; cursor:default; }
-        .juegos-stats { display:flex; gap:18px; justify-content:center; margin-bottom:14px; font-weight:700; color:var(--carrier-blue); flex-wrap:wrap; }
+        .juegos-stats { display:flex; gap:18px; justify-content:center; margin-bottom:14px; font-weight:700; color:var(--brand-blue); flex-wrap:wrap; }
         .g2048-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; max-width:340px; margin:0 auto; background:#cbd5e1; padding:8px; border-radius:12px; }
         .g2048-celda { aspect-ratio:1; background:#e2e8f0; border-radius:8px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.3rem; color:#334155; }
         .g2048-controles { display:grid; grid-template-columns:repeat(3,50px); grid-template-rows:repeat(2,44px); gap:6px; justify-content:center; margin-top:14px; }
-        .g2048-btn { background:var(--carrier-blue); color:white; border:none; border-radius:8px; font-size:1.1rem; cursor:pointer; }
+        .g2048-btn { background:var(--brand-blue); color:white; border:none; border-radius:8px; font-size:1.1rem; cursor:pointer; }
         .trivia-opcion { display:block; width:100%; text-align:left; padding:12px 16px; margin:8px 0; border-radius:10px; border:1.5px solid #d8dee6; background:white; cursor:pointer; font-size:0.95rem; }
-        .trivia-opcion:hover { border-color:var(--carrier-blue); }
+        .trivia-opcion:hover { border-color:var(--brand-blue); }
         .trivia-opcion.correcta { background:#dcfce7; border-color:#16a34a; }
         .trivia-opcion.incorrecta { background:#fee2e2; border-color:#dc2626; }
         .leaderboard-fila { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:0.85rem; }
@@ -7623,7 +7623,7 @@ async def pagina_juegos():
         .carta-roja { color:#dc2626; }
         .carta-negra { color:#0f172a; }
         .juegos-controles-touch { display:flex; gap:10px; justify-content:center; margin-top:12px; }
-        .juegos-controles-touch button { flex:1; max-width:110px; padding:14px 0; border-radius:12px; border:none; background:var(--carrier-blue); color:white; font-size:1.3rem; cursor:pointer; user-select:none; }
+        .juegos-controles-touch button { flex:1; max-width:110px; padding:14px 0; border-radius:12px; border:none; background:var(--brand-blue); color:white; font-size:1.3rem; cursor:pointer; user-select:none; }
         .pelea-arena { display:flex; justify-content:space-between; align-items:flex-end; max-width:420px; margin:0 auto 16px; }
         .pelea-personaje { font-size:4.5rem; transition:transform .15s; }
         .pelea-personaje.golpea { transform:translateX(14px) scale(1.08); }
@@ -7631,12 +7631,12 @@ async def pagina_juegos():
         .pelea-personaje.bloquea { filter: drop-shadow(0 0 8px #3b82f6); }
         .pelea-personaje.dañado { filter: drop-shadow(0 0 8px #dc2626); }
         .pelea-barras { max-width:420px; margin:0 auto 14px; }
-        .pelea-barra-fila { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:.8rem; font-weight:700; color:var(--carrier-blue); }
+        .pelea-barra-fila { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:.8rem; font-weight:700; color:var(--brand-blue); }
         .pelea-barra-fondo { flex:1; height:16px; background:#e2e8f0; border-radius:8px; overflow:hidden; }
         .pelea-barra-relleno { height:100%; background:linear-gradient(90deg,#16a34a,#4ade80); transition:width .2s; }
         .pelea-barra-relleno.cpu { background:linear-gradient(90deg,#dc2626,#f87171); }
         .pelea-botones { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; max-width:420px; margin:0 auto; }
-        .pelea-botones button { flex:1; min-width:100px; padding:12px 8px; border-radius:10px; border:none; background:var(--carrier-blue); color:white; font-weight:700; cursor:pointer; font-size:.9rem; }
+        .pelea-botones button { flex:1; min-width:100px; padding:12px 8px; border-radius:10px; border:none; background:var(--brand-blue); color:white; font-weight:700; cursor:pointer; font-size:.9rem; }
         .pelea-botones button:disabled { opacity:.4; cursor:not-allowed; }
         .pelea-botones button.btn-bloquear { background:#3b82f6; }
         .pelea-rondas { text-align:center; font-size:.85rem; color:#64748b; margin-bottom:8px; }
@@ -7660,7 +7660,7 @@ async def pagina_juegos():
     <div class="juegos-layout">
         <div class="juegos-card" id="juego-contenedor"></div>
         <div class="juegos-card">
-            <h4 style="margin:0 0 10px;color:var(--carrier-blue);">🏆 Top 10</h4>
+            <h4 style="margin:0 0 10px;color:var(--brand-blue);">🏆 Top 10</h4>
             <div id="leaderboard-body"><p style="color:#94a3b8;font-size:.85rem;">Cargando...</p></div>
             <p style="margin-top:14px;font-size:.8rem;color:#94a3b8;">Tu mejor puntaje: <b id="mi-mejor">–</b></p>
         </div>
@@ -7802,7 +7802,7 @@ async def pagina_juegos():
         function mostrarSimuladorExterno() {
             const cont = document.getElementById('juego-contenedor');
             cont.innerHTML = `
-                <h3 style="margin-top:0;color:var(--carrier-blue);">🌡️ Simulador de Ciclo de Refrigeración</h3>
+                <h3 style="margin-top:0;color:var(--brand-blue);">🌡️ Simulador de Ciclo de Refrigeración</h3>
                 <p style="color:#475569;">Simulador gratuito y externo (MechSimulator) del ciclo de compresión de vapor: animación del compresor, condensador, válvula de expansión y evaporador, diagrama P-h en tiempo real, cálculo de COP, comparación de refrigerantes (R-134a, R-410A, R-22, R-290) y hasta su propio modo de trivia/quiz.</p>
                 <p style="color:#94a3b8;font-size:.85rem;">Se abre en una pestaña nueva — es un sitio externo, no forma parte de esta app.</p>
                 <p style="text-align:center;margin-top:18px;">
@@ -7861,7 +7861,7 @@ async def pagina_juegos():
         function renderMemoria() {
             const cont = document.getElementById('juego-contenedor');
             cont.innerHTML = `
-                <h3 style="margin-top:0;color:var(--carrier-blue);">🧠 Memoria</h3>
+                <h3 style="margin-top:0;color:var(--brand-blue);">🧠 Memoria</h3>
                 <div class="juegos-stats" id="mem-stats"></div>
                 <div class="memoria-grid" id="mem-grid"></div>
                 <p style="text-align:center;margin-top:14px;"><button class="btn-primary" style="width:auto;padding:8px 18px;" onclick="iniciarMemoria()">🔄 Reiniciar</button></p>
@@ -7926,7 +7926,7 @@ async def pagina_juegos():
         function render2048() {
             const cont = document.getElementById('juego-contenedor');
             cont.innerHTML = `
-                <h3 style="margin-top:0;color:var(--carrier-blue);">🔢 2048</h3>
+                <h3 style="margin-top:0;color:var(--brand-blue);">🔢 2048</h3>
                 <div class="juegos-stats"><span>⭐ Puntaje: <span id="g2048-puntaje">${g2048.puntaje}</span></span></div>
                 <div class="g2048-grid" id="g2048-grid"></div>
                 <div class="g2048-controles">
@@ -8035,7 +8035,7 @@ async def pagina_juegos():
             if (st.indice >= st.preguntas.length) {
                 const puntaje = st.correctas * 10;
                 cont.innerHTML = `
-                    <h3 style="margin-top:0;color:var(--carrier-blue);">❄️ Trivia Refrigeración</h3>
+                    <h3 style="margin-top:0;color:var(--brand-blue);">❄️ Trivia Refrigeración</h3>
                     <p style="text-align:center;font-size:1.1rem;">🎉 Terminaste: <b>${st.correctas}/${st.preguntas.length}</b> correctas — Puntaje: <b>${puntaje}</b></p>
                     <p style="text-align:center;"><button class="btn-primary" style="width:auto;padding:8px 18px;" onclick="iniciarTrivia()">🔄 Jugar de nuevo</button></p>
                 `;
@@ -8046,7 +8046,7 @@ async def pagina_juegos():
             const opcionesConIndice = q.o.map((texto, i) => ({ texto, esCorrecta: i === q.c }));
             opcionesConIndice.sort(() => Math.random() - 0.5);
             cont.innerHTML = `
-                <h3 style="margin-top:0;color:var(--carrier-blue);">❄️ Trivia Refrigeración</h3>
+                <h3 style="margin-top:0;color:var(--brand-blue);">❄️ Trivia Refrigeración</h3>
                 <div class="juegos-stats"><span>Pregunta ${st.indice+1}/${st.preguntas.length}</span><span>✅ ${st.correctas} correctas</span></div>
                 <p style="font-weight:700;font-size:1.05rem;margin-bottom:12px;">${q.p}</p>
                 <div id="trivia-opciones"></div>
@@ -8083,8 +8083,8 @@ async def pagina_juegos():
         function renderGatito(mensaje) {
             const cont = document.getElementById('juego-contenedor');
             cont.innerHTML = `
-                <h3 style="margin-top:0;color:var(--carrier-blue);">❌⭕ Gatito (vs Computadora)</h3>
-                <p style="text-align:center;min-height:24px;font-weight:700;color:var(--carrier-blue);">${mensaje || (gatEstado.turnoJugador ? 'Tu turno (❌)' : 'Pensando...')}</p>
+                <h3 style="margin-top:0;color:var(--brand-blue);">❌⭕ Gatito (vs Computadora)</h3>
+                <p style="text-align:center;min-height:24px;font-weight:700;color:var(--brand-blue);">${mensaje || (gatEstado.turnoJugador ? 'Tu turno (❌)' : 'Pensando...')}</p>
                 <div class="gatito-grid" id="gatito-grid"></div>
                 <p style="text-align:center;margin-top:14px;"><button class="btn-primary" style="width:auto;padding:8px 18px;" onclick="iniciarGatito()">🔄 Reiniciar</button></p>
             `;
@@ -8153,7 +8153,7 @@ async def pagina_juegos():
         function iniciarCulebra() {
             const cont = document.getElementById('juego-contenedor');
             cont.innerHTML = `
-                <h3 style="margin-top:0;color:var(--carrier-blue);">🐍 Culebra</h3>
+                <h3 style="margin-top:0;color:var(--brand-blue);">🐍 Culebra</h3>
                 <div class="juegos-stats"><span>🍎 Puntaje: <span id="cul-puntaje">0</span></span></div>
                 <canvas id="cul-canvas" class="juegos-canvas" width="320" height="320"></canvas>
                 <p style="text-align:center;font-size:.8rem;color:#94a3b8;margin-top:8px;">Usa las flechas del teclado. En celular, desliza sobre el tablero.</p>
@@ -8236,7 +8236,7 @@ async def pagina_juegos():
         function iniciarBillar() {
             const cont = document.getElementById('juego-contenedor');
             cont.innerHTML = `
-                <h3 style="margin-top:0;color:var(--carrier-blue);">🎱 Billar</h3>
+                <h3 style="margin-top:0;color:var(--brand-blue);">🎱 Billar</h3>
                 <div class="juegos-stats"><span>🎯 Puntaje: <span id="bil-puntaje">0</span></span></div>
                 <canvas id="bil-canvas" class="juegos-canvas" width="380" height="220"></canvas>
                 <p style="text-align:center;font-size:.8rem;color:#94a3b8;margin-top:8px;">Arrastra desde la bola blanca hacia atrás para apuntar y suelta para tirar.</p>
@@ -8445,13 +8445,13 @@ async def pagina_juegos():
             const st = cartEstado;
             const cont = document.getElementById('juego-contenedor');
             cont.innerHTML = `
-                <h3 style="margin-top:0;color:var(--carrier-blue);">🃏 21 (Blackjack)</h3>
+                <h3 style="margin-top:0;color:var(--brand-blue);">🃏 21 (Blackjack)</h3>
                 <div class="juegos-stats"><span>💰 Fichas: ${st.fichas}</span><span>Mano ${st.mano+1}/${st.manosTotales}</span><span>Apuesta: ${st.apuesta}</span></div>
                 <p style="text-align:center;font-weight:700;">Crupier (${st.rondaTerminada ? _cartValor(st.crupier) : '?'})</p>
                 <div style="text-align:center;">${st.crupier.map((c,i) => _cartaHTML(c, i===1 && !st.rondaTerminada)).join('')}</div>
                 <p style="text-align:center;font-weight:700;margin-top:14px;">Tú (${_cartValor(st.jugador)})</p>
                 <div style="text-align:center;">${st.jugador.map(c => _cartaHTML(c)).join('')}</div>
-                <p style="text-align:center;min-height:24px;font-weight:700;color:var(--carrier-blue);">${mensaje || ''}</p>
+                <p style="text-align:center;min-height:24px;font-weight:700;color:var(--brand-blue);">${mensaje || ''}</p>
                 <div style="text-align:center;margin-top:10px;">
                     ${st.rondaTerminada
                         ? `<button class="btn-primary" style="width:auto;padding:8px 18px;" onclick="_cartSiguiente()">${st.mano+1 >= st.manosTotales ? '🏁 Ver resultado final' : '➡️ Siguiente mano'}</button>`
@@ -8559,7 +8559,7 @@ async def pagina_juegos():
         function iniciarMario() {
             const cont = document.getElementById('juego-contenedor');
             cont.innerHTML = `
-                <h3 style="margin-top:0;color:var(--carrier-blue);">🏃 Súper Técnico 3D</h3>
+                <h3 style="margin-top:0;color:var(--brand-blue);">🏃 Súper Técnico 3D</h3>
                 <div class="juegos-stats"><span>⭐ Puntaje: <span id="mario-puntaje">0</span></span><span>🪙 Monedas: <span id="mario-monedas">0</span></span></div>
                 <div id="mario-3d-contenedor" style="width:100%;max-width:420px;height:260px;margin:0 auto;border-radius:12px;overflow:hidden;background:#8ecbf0;"></div>
                 <div class="juegos-controles-touch"><button id="mario-salto-btn">⬆️ Saltar (doble salto disponible)</button></div>
@@ -8761,7 +8761,7 @@ async def pagina_juegos():
         function iniciarCarreras() {
             const cont = document.getElementById('juego-contenedor');
             cont.innerHTML = `
-                <h3 style="margin-top:0;color:var(--carrier-blue);">🏎️ Carreras 3D — Unidad Móvil</h3>
+                <h3 style="margin-top:0;color:var(--brand-blue);">🏎️ Carreras 3D — Unidad Móvil</h3>
                 <div class="juegos-stats"><span>⭐ Puntaje: <span id="car-puntaje">0</span></span><span>🏁 Velocidad: <span id="car-velocidad">1.0x</span></span></div>
                 <div id="car-3d-contenedor" style="width:100%;max-width:420px;height:280px;margin:0 auto;border-radius:12px;overflow:hidden;background:#1e293b;"></div>
                 <div class="juegos-controles-touch">
@@ -9013,7 +9013,7 @@ async def pagina_juegos():
         function iniciarPelea() {
             const cont = document.getElementById('juego-contenedor');
             cont.innerHTML = `
-                <h3 style="margin-top:0;color:var(--carrier-blue);">🥊 Pelea 3D — Técnico vs Robot Averiado</h3>
+                <h3 style="margin-top:0;color:var(--brand-blue);">🥊 Pelea 3D — Técnico vs Robot Averiado</h3>
                 <div class="pelea-rondas" id="pelea-rondas">Ronda 1 — Rondas ganadas: Tú 0 · CPU 0</div>
                 <div class="pelea-barras">
                     <div class="pelea-barra-fila">🧑‍🔧 <div class="pelea-barra-fondo"><div class="pelea-barra-relleno" id="pelea-vida-jugador" style="width:100%"></div></div></div>
@@ -9196,7 +9196,7 @@ async def pagina_juegos():
         function iniciarTetris() {
             const cont = document.getElementById('juego-contenedor');
             cont.innerHTML = `
-                <h3 style="margin-top:0;color:var(--carrier-blue);">🧩 Tetris</h3>
+                <h3 style="margin-top:0;color:var(--brand-blue);">🧩 Tetris</h3>
                 <div class="juegos-stats"><span>⭐ Puntaje: <span id="tet-puntaje">0</span></span><span>📶 Nivel: <span id="tet-nivel">1</span></span><span>📏 Líneas: <span id="tet-lineas">0</span></span></div>
                 <div style="display:flex;gap:14px;justify-content:center;align-items:flex-start;flex-wrap:wrap;">
                     <canvas id="tet-canvas" class="juegos-canvas" width="${TET_COLS*TET_CELDA}" height="${TET_FILAS*TET_CELDA}"></canvas>
@@ -9432,7 +9432,7 @@ async def panel_cluster():
     <div style="margin-top:20px; background:var(--color-background-primary); border:0.5px solid var(--color-border-tertiary); border-radius:var(--border-radius-lg); padding:20px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
             <div id="contadorResumen" style="font-size:13px; color:var(--color-text-secondary);">Selecciona técnicos, actividades y unidades</div>
-            <button id="btnAsignar" onclick="ejecutarAsignacion()" style="padding:12px 32px; font-size:0.95rem; font-weight:600; background:linear-gradient(135deg,var(--carrier-blue),var(--carrier-accent)); color:white; border:none; border-radius:10px; cursor:pointer;">⚡ Asignar Cluster</button>
+            <button id="btnAsignar" onclick="ejecutarAsignacion()" style="padding:12px 32px; font-size:0.95rem; font-weight:600; background:linear-gradient(135deg,var(--brand-blue),var(--brand-accent)); color:white; border:none; border-radius:10px; cursor:pointer;">⚡ Asignar Cluster</button>
         </div>
     </div>
     <script>
@@ -9502,7 +9502,7 @@ async def panel_cluster():
                 el.innerHTML = 'Selecciona técnicos, actividades y unidades';
                 el.style.color = 'var(--color-text-secondary)';
             } else {
-                el.innerHTML = `<b>${t}</b> técnico(s) × <b>${a}</b> actividad(es) × <b>${u}</b> unidad(es) = <b style="color:var(--carrier-blue);">${total} asignaciones</b>`;
+                el.innerHTML = `<b>${t}</b> técnico(s) × <b>${a}</b> actividad(es) × <b>${u}</b> unidad(es) = <b style="color:var(--brand-blue);">${total} asignaciones</b>`;
                 el.style.color = 'var(--color-text-primary)';
             }
         }
@@ -9607,13 +9607,13 @@ async def panel_reporte_lote():
 
         <div id="barraEnviar" style="display:none; margin-top:20px; background:var(--color-background-primary); border:0.5px solid var(--color-border-tertiary); border-radius:var(--border-radius-lg); padding:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
             <div id="resumenBorrador" style="font-size:13px; color:var(--color-text-secondary);"></div>
-            <button onclick="enviarReporteLote()" style="padding:12px 28px; font-size:0.95rem; font-weight:600; background:linear-gradient(135deg,var(--carrier-blue),var(--carrier-accent)); color:white; border:none; border-radius:10px; cursor:pointer;">📤 Enviar reporte al administrador</button>
+            <button onclick="enviarReporteLote()" style="padding:12px 28px; font-size:0.95rem; font-weight:600; background:linear-gradient(135deg,var(--brand-blue),var(--brand-accent)); color:white; border:none; border-radius:10px; cursor:pointer;">📤 Enviar reporte al administrador</button>
         </div>
 
         <div id="confirmacionEnvio" style="display:none; margin-top:20px; background:var(--color-background-secondary); border-radius:var(--border-radius-lg); padding:20px; text-align:center;">
             <div style="font-size:16px; font-weight:600; color:var(--color-text-primary); margin-bottom:12px;">✅ Reporte enviado al administrador</div>
             <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-                <button id="btnExportarUltimo" style="padding:10px 24px; font-weight:600; background:var(--carrier-blue); color:white; border:none; border-radius:8px; cursor:pointer;">📊 Exportar a Excel</button>
+                <button id="btnExportarUltimo" style="padding:10px 24px; font-weight:600; background:var(--brand-blue); color:white; border:none; border-radius:8px; cursor:pointer;">📊 Exportar a Excel</button>
                 <button id="btnWhatsappUltimo" style="padding:10px 24px; font-weight:600; background:#25D366; color:white; border:none; border-radius:8px; cursor:pointer;">📲 Compartir por WhatsApp</button>
             </div>
         </div>
@@ -9830,7 +9830,7 @@ async def panel_reporte_lote():
                             <div style="font-size:12px; color:var(--color-text-secondary);">${e.fecha} · ${e.total_unidades} unidad(es) · ${e.total_problemas} problema(s)</div>
                         </div>
                         <div style="display:flex; gap:8px;">
-                            <button onclick="event.preventDefault(); event.stopPropagation(); exportarEnvio(${e.id})" style="padding:8px 16px; font-size:13px; background:var(--carrier-blue); color:white; border:none; border-radius:8px; cursor:pointer;">📊 Excel</button>
+                            <button onclick="event.preventDefault(); event.stopPropagation(); exportarEnvio(${e.id})" style="padding:8px 16px; font-size:13px; background:var(--brand-blue); color:white; border:none; border-radius:8px; cursor:pointer;">📊 Excel</button>
                             <button onclick="event.preventDefault(); event.stopPropagation(); compartirWhatsApp(${e.id})" style="padding:8px 16px; font-size:13px; background:#25D366; color:white; border:none; border-radius:8px; cursor:pointer;">📲 WhatsApp</button>
                         </div>
                     </summary>
@@ -11577,19 +11577,19 @@ async def verificar_videos_page():
     <style>
         .vv-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:14px; }
         .vv-card { background:white; border-radius:12px; padding:12px 14px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
-        .vv-card b { display:block; font-size:1.5rem; color:var(--carrier-blue); }
+        .vv-card b { display:block; font-size:1.5rem; color:var(--brand-blue); }
         .vv-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
         .vv-bar button { width:auto; padding:8px 14px; }
         .vv-bar label { display:flex; align-items:center; gap:6px; }
         .vv-bar input[type=checkbox] { width:auto; margin:0; }
         .vv-unit { background:white; border-radius:12px; margin-bottom:10px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
-        .vv-unit > summary { cursor:pointer; padding:12px 14px; font-weight:700; color:var(--carrier-blue); }
-        .vv-task { margin:0 14px 12px; padding:8px 12px; border-left:4px solid var(--carrier-accent); background:#f5f8fc; border-radius:0 8px 8px 0; }
+        .vv-unit > summary { cursor:pointer; padding:12px 14px; font-weight:700; color:var(--brand-blue); }
+        .vv-task { margin:0 14px 12px; padding:8px 12px; border-left:4px solid var(--brand-accent); background:#f5f8fc; border-radius:0 8px 8px 0; }
         .vv-video { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:6px 0; border-top:1px solid #e3e9f2; font-size:.9rem; }
         .vv-video:first-of-type { border-top:none; }
-        .vv-ok { color:var(--carrier-success); font-weight:700; }
-        .vv-bad { color:var(--carrier-danger); font-weight:700; }
-        .vv-warn { color:var(--carrier-warn); }
+        .vv-ok { color:var(--brand-success); font-weight:700; }
+        .vv-bad { color:var(--brand-danger); font-weight:700; }
+        .vv-warn { color:var(--brand-warn); }
         .vv-tag { font-size:.75rem; padding:2px 8px; border-radius:10px; background:#e3e9f2; }
         .vv-probs { flex-basis:100%; margin:0 0 0 18px; padding:0; font-size:.82rem; }
         #vvSalida { background:#0b1c33; color:#d6e4ff; padding:12px; border-radius:10px; max-height:320px; overflow:auto; white-space:pre-wrap; font-size:.8rem; display:none; }
@@ -11804,20 +11804,20 @@ async def alarmas():
             flex: 1; min-width: 200px; padding: 12px 16px; border: 1.5px solid #c3d4f0;
             border-radius: 10px; font-size: 1rem; margin-bottom: 0;
         }
-        .alarm-search-bar input:focus { border-color: var(--carrier-accent); }
+        .alarm-search-bar input:focus { border-color: var(--brand-accent); }
         .alarm-search-bar button { width: auto; padding: 12px 24px; }
         .alarm-card {
             background: white; border-radius: 14px; padding: 20px 22px; margin-bottom: 14px;
-            box-shadow: 0 2px 12px rgba(0,43,91,0.07); border-left: 6px solid var(--carrier-accent);
+            box-shadow: 0 2px 12px rgba(0,43,91,0.07); border-left: 6px solid var(--brand-accent);
             cursor: pointer; transition: box-shadow 0.2s, transform 0.15s;
         }
         .alarm-card:hover { box-shadow: 0 6px 24px rgba(0,43,91,0.13); transform: translateY(-2px); }
         .alarm-code {
             font-family: monospace; font-size: 1.05rem; font-weight: 800;
-            color: var(--carrier-blue); background: var(--carrier-light);
+            color: var(--brand-blue); background: var(--brand-light);
             padding: 3px 10px; border-radius: 6px; margin-right: 10px;
         }
-        .alarm-title { font-size: 1rem; font-weight: 700; color: var(--carrier-blue); }
+        .alarm-title { font-size: 1rem; font-weight: 700; color: var(--brand-blue); }
         .alarm-ref { border-left-color: #d97706; }
         .alarm-ref .alarm-code { color: #d97706; background: #fef3c7; }
         /* Detail modal */
@@ -11844,10 +11844,10 @@ async def alarmas():
         }
         .alarm-section {
             background: #f8fafc; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px;
-            border-left: 4px solid var(--carrier-accent);
+            border-left: 4px solid var(--brand-accent);
         }
         .alarm-section-title {
-            font-size: 0.78rem; font-weight: 700; color: var(--carrier-accent);
+            font-size: 0.78rem; font-weight: 700; color: var(--brand-accent);
             text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px;
         }
         .alarm-section p { margin: 0; font-size: 0.9rem; line-height: 1.6; white-space: pre-wrap; }
@@ -11856,7 +11856,7 @@ async def alarmas():
         }
         .corrective-step:last-child { border-bottom: none; }
         .step-num {
-            background: var(--carrier-blue); color: white; border-radius: 50%;
+            background: var(--brand-blue); color: white; border-radius: 50%;
             width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
             font-size: 0.78rem; font-weight: 700; flex-shrink: 0; margin-top: 1px;
         }
@@ -11915,7 +11915,7 @@ async def alarmas():
                 if (res.ok && data.ok) {
                     btn.style.display = 'none';
                     document.getElementById('alarmResults').innerHTML =
-                        '<p style="color:var(--carrier-success);">✅ ' + data.mensaje + ' Ahora puedes buscar alarmas.</p>';
+                        '<p style="color:var(--brand-success);">✅ ' + data.mensaje + ' Ahora puedes buscar alarmas.</p>';
                 } else {
                     alert('Error: ' + (data.detail || data.mensaje || 'No se pudo cargar'));
                     btn.disabled = false; btn.textContent = '⚙️ Cargar datos';
@@ -11989,7 +11989,7 @@ async def alarmas():
             <div class="alarm-modal-header">
                 <div>
                     <span class="alarm-code" style="font-size:1.2rem;">${a.codigo}</span>
-                    <h2 style="margin:10px 0 4px;color:var(--carrier-blue);font-size:1.25rem;">${a.titulo}</h2>
+                    <h2 style="margin:10px 0 4px;color:var(--brand-blue);font-size:1.25rem;">${a.titulo}</h2>
                     ${relacionadas.length ? '<p style="font-size:.82rem;color:#6b7280;">También cubre: ' + relacionadas.join(', ') + '</p>' : ''}
                 </div>
                 <button class="alarm-modal-close" onclick="cerrarModal()"><i class="ti ti-x" aria-hidden="true" style="vertical-align:-2px;margin-right:6px;"></i>Cerrar</button>
@@ -12007,7 +12007,7 @@ async def alarmas():
             if (a.notas) html += `<div class="alarm-section" style="border-left-color:#d97706;"><div class="alarm-section-title" style="color:#d97706;">📝 Notas</div><p>${a.notas}</p></div>`;
 
             if (acciones && acciones.length) {
-                html += `<div class="alarm-section" style="border-left-color:var(--carrier-blue);">
+                html += `<div class="alarm-section" style="border-left-color:var(--brand-blue);">
                     <div class="alarm-section-title">🛠 Acciones correctivas</div>`;
                 acciones.forEach(ac => {
                     html += `<div class="corrective-step">
@@ -12079,7 +12079,7 @@ PUBLIC_STYLE = """
         justify-content:space-between; flex-wrap:wrap; gap:12px;
     }
     header.pub-header .brand { display:flex; align-items:center; gap:12px; font-weight:800; font-size:1.15rem; }
-    header.pub-header .brand img { height:40px; border-radius:6px; }
+    header.pub-header .brand img { height:40px; width:40px; border-radius:50%; }
     header.pub-header nav a {
         color:white; text-decoration:none; font-weight:600; font-size:0.92rem;
         margin-left:20px; opacity:0.9;
@@ -12155,7 +12155,7 @@ async def landing_publica():
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Carrier Transicold – Sistema de Gestión de Flota Refrigerada</title>
+        <title>JASS Trace – Sistema de Gestión de Flota Refrigerada</title>
         <meta name="description" content="Plataforma de gestión operativa para flotas de transporte refrigerado: control de mantenimiento, inventario, asignaciones técnicas y diagnóstico de alarmas Carrier Transicold.">
         {PUBLIC_STYLE}
         {ADSENSE_HEAD_SCRIPT}
@@ -12163,8 +12163,8 @@ async def landing_publica():
     <body>
         <header class="pub-header">
             <div class="brand">
-                <img src="https://raw.githubusercontent.com/Jesusalan0102/app-escaneo-series/main/carrierlogo.jpg" alt="Carrier Transicold">
-                Sistema Operativo Carrier Transicold
+                <img src="/static/jass-logo.png" alt="JASS Trace">
+                JASS Trace
             </div>
             <nav>
                 <a href="/">Inicio</a>
@@ -12287,7 +12287,7 @@ async def landing_publica():
         </section>
 
         <footer class="pub-footer">
-            <p>© 2026 Carrier Transicold — Sistema Operativo</p>
+            <p>© 2026 JASS Solutions — JASS Trace</p>
             <p><a href="/privacidad">Política de privacidad</a> · <a href="/nosotros">Nosotros</a> · <a href="/app">Iniciar sesión</a></p>
         </footer>
     </body>
@@ -12303,15 +12303,15 @@ async def pagina_nosotros():
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Nosotros – Carrier Transicold</title>
+        <title>Nosotros – JASS Trace</title>
         {PUBLIC_STYLE}
         {ADSENSE_HEAD_SCRIPT}
     </head>
     <body>
         <header class="pub-header">
             <div class="brand">
-                <img src="https://raw.githubusercontent.com/Jesusalan0102/app-escaneo-series/main/carrierlogo.jpg" alt="Carrier Transicold">
-                Sistema Operativo Carrier Transicold
+                <img src="/static/jass-logo.png" alt="JASS Trace">
+                JASS Trace
             </div>
             <nav>
                 <a href="/">Inicio</a>
@@ -12409,7 +12409,7 @@ async def pagina_nosotros():
         </div>
 
         <footer class="pub-footer">
-            <p>© 2026 Carrier Transicold — Sistema Operativo</p>
+            <p>© 2026 JASS Solutions — JASS Trace</p>
             <p><a href="/privacidad">Política de privacidad</a> · <a href="/">Inicio</a> · <a href="/app">Iniciar sesión</a></p>
         </footer>
     </body>
@@ -12425,14 +12425,14 @@ async def politica_privacidad():
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Política de Privacidad – Carrier Transicold</title>
+        <title>Política de Privacidad – JASS Trace</title>
         {PUBLIC_STYLE}
     </head>
     <body>
         <header class="pub-header">
             <div class="brand">
-                <img src="https://raw.githubusercontent.com/Jesusalan0102/app-escaneo-series/main/carrierlogo.jpg" alt="Carrier Transicold">
-                Sistema Operativo Carrier Transicold
+                <img src="/static/jass-logo.png" alt="JASS Trace">
+                JASS Trace
             </div>
             <nav>
                 <a href="/">Inicio</a>
@@ -12449,7 +12449,7 @@ async def politica_privacidad():
 
             <p>
                 Esta política describe cómo se recopila y utiliza la información en el sitio web
-                y sistema operativo de Carrier Transicold ("nosotros", "el sistema").
+                y JASS Trace, de JASS Solutions ("nosotros", "el sistema").
             </p>
 
             <h2 style="margin-top:28px;font-size:1.15rem;">Información que recopilamos</h2>
@@ -12490,7 +12490,7 @@ async def politica_privacidad():
         </section>
 
         <footer class="pub-footer">
-            <p>© 2026 Carrier Transicold — Sistema Operativo</p>
+            <p>© 2026 JASS Solutions — JASS Trace</p>
             <p><a href="/">Inicio</a> · <a href="/nosotros">Nosotros</a> · <a href="/app">Iniciar sesión</a></p>
         </footer>
     </body>
@@ -12506,7 +12506,7 @@ async def guia_mantenimiento():
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Guía de mantenimiento preventivo para unidades reefer | Carrier Transicold</title>
+        <title>Guía de mantenimiento preventivo para unidades reefer | JASS Trace</title>
         <meta name="description" content="Guía práctica de mantenimiento preventivo para unidades de refrigeración transportable: qué revisar antes de cada ruta, señales de alerta tempranas y buenas prácticas de campo.">
         {PUBLIC_STYLE}
         {ADSENSE_HEAD_SCRIPT}
@@ -12514,8 +12514,8 @@ async def guia_mantenimiento():
     <body>
         <header class="pub-header">
             <div class="brand">
-                <img src="https://raw.githubusercontent.com/Jesusalan0102/app-escaneo-series/main/carrierlogo.jpg" alt="Carrier Transicold">
-                Sistema Operativo Carrier Transicold
+                <img src="/static/jass-logo.png" alt="JASS Trace">
+                JASS Trace
             </div>
             <nav>
                 <a href="/">Inicio</a>
@@ -12617,7 +12617,7 @@ async def guia_mantenimiento():
         </section>
 
         <footer class="pub-footer">
-            <p>© 2026 Carrier Transicold — Sistema Operativo</p>
+            <p>© 2026 JASS Solutions — JASS Trace</p>
             <p><a href="/">Inicio</a> · <a href="/nosotros">Nosotros</a> · <a href="/app">Iniciar sesión</a></p>
         </footer>
     </body>

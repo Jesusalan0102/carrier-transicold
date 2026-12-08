@@ -414,7 +414,7 @@ def reporte_excel(current_user: dict = Depends(verify_token)):
     return StreamingResponse(
         io.BytesIO(excel_bytes),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f"attachment; filename=Carrier_Reporte_{fecha}.xlsx"}
+        headers={"Content-Disposition": f"attachment; filename=JASSTrace_Reporte_{fecha}.xlsx"}
     )
 
 

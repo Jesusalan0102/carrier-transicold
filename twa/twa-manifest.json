@@ -1,8 +1,8 @@
 {
   "packageId": "com.onrender.carrier_transicold_1.twa",
   "host": "carrier-transicold-1.onrender.com",
-  "name": "Carrier Transicold",
-  "launcherName": "Carrier",
+  "name": "JASS Trace",
+  "launcherName": "JASS Trace",
   "display": "standalone",
   "themeColor": "#002B5B",
   "themeColorDark": "#000000",
