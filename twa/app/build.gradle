@@ -24,8 +24,8 @@ def twaManifest = [
     applicationId: 'com.onrender.carrier_transicold_1.twa',
     hostName: 'carrier-transicold-1.onrender.com', // The domain being opened in the TWA.
     launchUrl: '/app', // The start path for the TWA. Must be relative to the domain.
-    name: 'Carrier Transicold', // The application name.
-    launcherName: 'Carrier', // The name shown on the Android Launcher.
+    name: 'JASS Trace', // The application name.
+    launcherName: 'JASS Trace', // The name shown on the Android Launcher.
     themeColor: '#002B5B', // The color used for the status bar.
     themeColorDark: '#000000', // The color used for the dark status bar.
     navigationColor: '#000000', // The color used for the navigation bar.

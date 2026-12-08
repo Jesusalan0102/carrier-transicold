@@ -26,7 +26,9 @@ logger = logging.getLogger(__name__)
 
 TZ = ZoneInfo("America/Tijuana")
 
-BASE_FOLDER    = "carrier-transicold"
+# Carpeta raíz en OneDrive. El valor por defecto se conserva para NO desconectar los respaldos de instalaciones
+# existentes; las instalaciones nuevas pueden definir ONEDRIVE_BASE_FOLDER (p. ej. "jass-trace/<cliente>").
+BASE_FOLDER    = os.getenv("ONEDRIVE_BASE_FOLDER", "carrier-transicold").strip().strip("/") or "carrier-transicold"
 EVIDENCIAS_DIR = f"{BASE_FOLDER}/Evidencias"
 REPORTES_DIR   = f"{BASE_FOLDER}/Reportes"
 GRAPH_BASE     = "https://graph.microsoft.com/v1.0"
@@ -424,12 +426,12 @@ def sync_evidencia(unit_number: str, nombre_archivo: str, contenido: bytes,
 def sync_reporte_maestro(excel_bytes: bytes, fecha: str = None) -> str:
     """
     Sube el reporte Excel a:
-      carrier-transicold/Reportes/YYYY-MM/Carrier_Reporte_YYYY-MM-DD.xlsx
+      carrier-transicold/Reportes/YYYY-MM/JASSTrace_Reporte_YYYY-MM-DD.xlsx
     """
     if not fecha:
         fecha = datetime.now(TZ).strftime("%Y-%m-%d")
     mes    = fecha[:7]
-    nombre = f"Carrier_Reporte_{fecha}.xlsx"
+    nombre = f"JASSTrace_Reporte_{fecha}.xlsx"
     path   = f"{REPORTES_DIR}/{mes}/{nombre}"
     mime   = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     try:

@@ -82,7 +82,7 @@ def _generar_resumen_html() -> str:
     fecha_hoy = datetime.now(TZ).strftime("%d/%m/%Y")
     return f"""
     <div style="font-family:Arial,sans-serif;color:#1a2332;">
-        <h2 style="color:#1F4E79;">📊 Resumen semanal — Carrier Transicold ({fecha_hoy})</h2>
+        <h2 style="color:#1F4E79;">📊 Resumen semanal — JASS Trace ({fecha_hoy})</h2>
         <p>Reporte automático de los últimos 7 días. El detalle completo va adjunto en Excel.</p>
         <table style="border-collapse:collapse;margin:14px 0;">
             <tr><td style="padding:4px 10px;font-weight:bold;">Tickets creados</td><td style="padding:4px 10px;">{total_tickets}</td></tr>
@@ -129,9 +129,9 @@ def enviar_reporte_semanal(forzar: bool = False) -> dict:
         fecha = datetime.now(TZ).strftime("%Y-%m-%d")
         enviar_correo(
             destinatarios=destinatarios,
-            asunto=f"📊 Resumen semanal Carrier Transicold — {fecha}",
+            asunto=f"📊 Resumen semanal JASS Trace — {fecha}",
             cuerpo_html=html,
-            adjunto_nombre=f"Carrier_Reporte_{fecha}.xlsx",
+            adjunto_nombre=f"JASSTrace_Reporte_{fecha}.xlsx",
             adjunto_bytes=excel_bytes,
         )
         _marcar_enviado_esta_semana()

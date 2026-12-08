@@ -82,7 +82,7 @@ def unsubscribe(sub: PushSubscription, current_user=Depends(verify_token)):
 
 
 # ── Enviar push a todos los suscriptores ─────────────────────────────────────
-def send_push_to_all(title: str, body: str, tag: str = "carrier-event", url: str = "/app"):
+def send_push_to_all(title: str, body: str, tag: str = "jasstrace-event", url: str = "/app"):
     """Llamar desde ws.notify() para enviar push a todos los suscriptores."""
     if not VAPID_PRIVATE or not VAPID_PUBLIC:
         return
@@ -97,7 +97,7 @@ def send_push_to_all(title: str, body: str, tag: str = "carrier-event", url: str
 
 
 # ── Enviar push solo a un subconjunto de usuarios ─────────────────────────────
-def send_push_to_users(usernames: list, title: str, body: str, tag: str = "carrier-event", url: str = "/app"):
+def send_push_to_users(usernames: list, title: str, body: str, tag: str = "jasstrace-event", url: str = "/app"):
     """Llamar desde ws.notify() cuando el evento aplica solo a ciertos técnicos
     (p.ej. cambios de horario), en vez de avisarle a todo mundo."""
     if not VAPID_PRIVATE or not VAPID_PUBLIC or not usernames:

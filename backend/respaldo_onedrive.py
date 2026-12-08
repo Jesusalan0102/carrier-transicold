@@ -109,7 +109,7 @@ def generar_zip(ruta_zip: str) -> dict:
                 resumen["detalle"][tabla] = f"ERROR: {str(e)[:80]}"
         zf.writestr("esquema.sql", "-- Estructura de las tablas (SHOW CREATE TABLE)\n" + "\n".join(esquema))
         zf.writestr("LEEME.txt",
-                    "Respaldo de la base de datos Carrier Transicold\n"
+                    "Respaldo de la base de datos JASS Trace\n"
                     f"Generado: {datetime.now().isoformat(timespec='seconds')}\n\n"
                     "- <tabla>.jsonl : una fila por línea (JSON). NULL se conserva como null.\n"
                     "- esquema.sql   : CREATE TABLE de cada tabla.\n"

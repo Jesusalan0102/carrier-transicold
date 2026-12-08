@@ -1,5 +1,5 @@
-// Service Worker — Carrier Transicold
-const CACHE_NAME = 'carrier-v2';
+// Service Worker — JASS Trace
+const CACHE_NAME = 'jasstrace-v1';
 const OFFLINE_URL = '/app';
 
 const PRECACHE = [
@@ -58,7 +58,7 @@ self.addEventListener('fetch', event => {
 
 // ── Push Notification (segundo plano) ─────────────────────────────────────────
 self.addEventListener('push', event => {
-  let data = { title: 'Carrier Transicold', body: 'Nueva notificación', tag: 'carrier', url: '/app' };
+  let data = { title: 'JASS Trace', body: 'Nueva notificación', tag: 'jasstrace', url: '/app' };
   try { data = Object.assign(data, event.data.json()); } catch(e) {}
 
   const options = {
