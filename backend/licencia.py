@@ -351,7 +351,7 @@ def demasiados_intentos(ip: str, ahora: float = None) -> bool:
 
 
 # ── middleware ─────────────────────────────────────────────────────────────
-_EXENTAS = {"/activar", "/sw.js", "/favicon.ico", "/api/health", "/setup", "/api/marca"}
+_EXENTAS = {"/activar", "/sw.js", "/favicon.ico", "/api/health", "/setup", "/api/setup", "/api/marca"}
 _EXENTAS_PREFIJO = ("/static/", "/.well-known/", "/api/licencia/", "/api/setup/", "/brand/")
 
 

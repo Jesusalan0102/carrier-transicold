@@ -1022,9 +1022,15 @@ def init_db():
         password=os.getenv("DB_PASSWORD"),
         database=os.getenv("DB_NAME"),
         charset='utf8mb4',
-        # ssl={"ca": "/etc/ssl/certs/ca-certificates.crt"}  # Descomenta si CleverCloud requiere SSL
+        # DB_SSL=1 para bases que exigen TLS (TiDB Cloud, RDS, …). Por defecto sin TLS, como siempre.
+        **({"ssl": {"ca": os.getenv("DB_SSL_CA", "/etc/ssl/certs/ca-certificates.crt")}}
+           if os.getenv("DB_SSL", "0").strip() in ("1", "true", "si", "yes") else {}),
     )
     print("✅ Pool de conexiones DB inicializado correctamente")
+
+    # ── Base nueva: crear las tablas originales antes de migrar (no hace nada si ya existen) ──
+    import esquema
+    esquema.aplicar_si_hace_falta(pool.connection)
 
     # ── Migraciones automáticas (idempotentes) ────────────────────────────────
     _run_migrations()

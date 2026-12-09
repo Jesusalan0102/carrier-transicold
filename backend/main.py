@@ -86,6 +86,9 @@ app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_licencia)
 # Marca del cliente (nombre, logo, colores) aplicada a las páginas HTML. Ver marca.py.
 from marca import middleware_marca
 app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_marca)
+# Instalación nueva (sin usuarios): la portada y /app llevan al asistente /setup. Ver setup_inicial.py.
+from setup_inicial import middleware_setup
+app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_setup)
 
 app.add_middleware(
     CORSMiddleware,
@@ -163,6 +166,8 @@ app.include_router(horarios_router)
 import marca
 app.include_router(marca.router_manifest)
 app.include_router(marca.router)
+import setup_inicial
+app.include_router(setup_inicial.router)
 import pathlib
 _STATIC_DIR = pathlib.Path(__file__).parent / "static"
 if _STATIC_DIR.exists():
@@ -195,6 +200,7 @@ async def root():
 @app.on_event("startup")
 async def startup_event():
     init_db()
+    setup_inicial.anunciar_si_hace_falta()
     import asyncio
     from routers.ws import monitor_corriendo_6h
     from reportes_semanales import programador_reporte_semanal
