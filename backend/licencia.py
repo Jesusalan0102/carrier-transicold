@@ -12,6 +12,9 @@ Cómo funciona
 Formato del serial:  CTL1.<payload JSON en base64url>.<firma Ed25519 en base64url>
   payload = {"v":1, "id":"a1b2c3d4", "c":"Cliente", "iat":<emitido>, "exp":<vence o 0=indefinida>, "i":"<instalación>"}
   "i" (opcional) liga el serial a UNA instalación concreta (el "ID de instalación" que se ve en /activar).
+  Campos opcionales de plan (los seriales anteriores que no los traen siguen funcionando sin límites):
+    "p" plan ("esencial" | "profesional" | "empresarial"), "u" máximo de usuarios (0 o ausente = sin límite),
+    "m" lista explícita de módulos incluidos (tiene prioridad sobre el plan). Ver PLANES y MODULOS.
 
 Variables de entorno
   LICENSE_REQUIRED        1 para exigir licencia (por defecto 0)
@@ -40,6 +43,27 @@ PREFIJO = "CTL1"
 CACHE_TTL_SEG = 30
 INTENTOS_MAX = 10          # intentos de activación por IP...
 INTENTOS_VENTANA_SEG = 600  # ...cada 10 minutos
+
+
+# Módulos que se pueden activar o apagar por licencia: nombre -> prefijos de ruta (API y páginas) que controla.
+# Todo lo que no aparece aquí (operaciones, unidades, asignaciones, evidencias, reportes, usuarios) es núcleo y siempre está.
+MODULOS = {
+    "asistencia": ("/api/asistencia", "/api/horarios", "/app/asistencia", "/app/checkin"),
+    "inventario": ("/api/inventario", "/app/inventario"),
+    "tickets":    ("/api/tickets", "/app/tickets", "/app/solicitud", "/app/mis-tickets"),
+    "schedule":   ("/api/schedule",),
+    "video":      ("/api/evidencias/video", "/app/verificar-videos"),
+    # Se aplican dentro del propio módulo de marca, no por ruta:
+    "marca":          (),     # nombre y logo propios
+    "marca_completa": (),     # además, colores propios
+}
+
+# Qué incluye cada plan. Un serial sin plan ni lista de módulos no restringe nada (compatibilidad).
+PLANES = {
+    "esencial":    frozenset({"video"}),
+    "profesional": frozenset({"video", "asistencia", "inventario", "tickets", "schedule", "marca"}),
+    "empresarial": frozenset({"video", "asistencia", "inventario", "tickets", "schedule", "marca", "marca_completa"}),
+}
 
 
 class LicenciaError(Exception):
@@ -82,6 +106,21 @@ def _clave_publica() -> Ed25519PublicKey:
         raise LicenciaError("LICENSE_PUBLIC_KEY del servidor no es válida.")
 
 
+def _lista_modulos(valor):
+    if valor is None:
+        return None
+    if not isinstance(valor, list):
+        raise ValueError("módulos")
+    return sorted({str(x).strip().lower() for x in valor if str(x).strip()})
+
+
+def modulos_efectivos(datos: dict):
+    """Conjunto de módulos incluidos, o None si no hay restricción."""
+    if datos.get("modulos") is not None:
+        return frozenset(datos["modulos"])
+    return PLANES.get(datos.get("plan") or "")
+
+
 def decodificar(serial: str) -> dict:
     """Verifica la firma y devuelve los datos de la licencia. Lanza LicenciaError si no es auténtico."""
     s = re.sub(r"\s+", "", serial or "")        # los correos suelen partir el texto en varias líneas
@@ -103,6 +142,9 @@ def decodificar(serial: str) -> dict:
             "emitida": int(d.get("iat") or 0),
             "vence": int(d.get("exp") or 0),          # 0 = indefinida
             "instancia": str(d.get("i") or ""),
+            "plan": str(d.get("p") or "").strip().lower(),
+            "usuarios_max": max(0, int(d.get("u") or 0)),     # 0 = sin límite
+            "modulos": _lista_modulos(d.get("m")),             # None = lo que diga el plan
         }
     except (ValueError, KeyError, TypeError):
         raise LicenciaError("El contenido del serial está dañado.")
@@ -113,8 +155,11 @@ def evaluar(datos: dict, instancia_local: str, ahora: float = None) -> dict:
     """Aplica las reglas (revocación, instalación, vigencia, gracia) a una licencia ya autenticada."""
     ahora = time.time() if ahora is None else ahora
     vence = datos["vence"]
+    mods = modulos_efectivos(datos)
     base = {"cliente": datos["cliente"], "licencia_id": datos["id"], "vence_ts": vence or None,
-            "dias_restantes": None}
+            "dias_restantes": None, "plan": datos.get("plan") or None,
+            "usuarios_max": datos.get("usuarios_max") or 0,
+            "modulos": sorted(mods) if mods is not None else None}
 
     if datos["id"] in _revocadas():
         return {**base, "estado": "revocada", "permitido": False,
@@ -203,7 +248,7 @@ def instance_id() -> str:
 def calcular_estado(ahora: float = None) -> dict:
     requerida = licencia_requerida()
     base = {"requerida": requerida, "instance_id": None, "cliente": None, "licencia_id": None,
-            "vence_ts": None, "dias_restantes": None}
+            "vence_ts": None, "dias_restantes": None, "plan": None, "usuarios_max": 0, "modulos": None}
     if not requerida:                     # instalación sin licencia: no se toca la BD para nada
         return {**base, "estado": "no_requerida", "permitido": True, "mensaje": "Licencia no requerida."}
     inst = instance_id()
@@ -264,6 +309,32 @@ def activar(serial: str, ip: str = "") -> dict:
     return calcular_estado()
 
 
+# ── límites del plan ───────────────────────────────────────────────────────
+def modulo_incluido(nombre: str, est: dict = None) -> bool:
+    """True si el módulo está disponible (sin licencia obligatoria, todo está disponible)."""
+    est = est if est is not None else estado_cacheado()
+    if not est.get("requerida"):
+        return True
+    mods = est.get("modulos")
+    return mods is None or nombre in mods
+
+
+def limite_usuarios(est: dict = None) -> int:
+    """Máximo de usuarios que permite la licencia; 0 = sin límite."""
+    est = est if est is not None else estado_cacheado()
+    if not est.get("requerida"):
+        return 0
+    return int(est.get("usuarios_max") or 0)
+
+
+def modulo_de_ruta(path: str):
+    for nombre, prefijos in MODULOS.items():
+        for pref in prefijos:
+            if path == pref or path.startswith(pref + "/"):
+                return nombre
+    return None
+
+
 # ── freno a intentos repetidos ─────────────────────────────────────────────
 _intentos = defaultdict(deque)
 
@@ -280,8 +351,8 @@ def demasiados_intentos(ip: str, ahora: float = None) -> bool:
 
 
 # ── middleware ─────────────────────────────────────────────────────────────
-_EXENTAS = {"/activar", "/sw.js", "/favicon.ico", "/api/health"}
-_EXENTAS_PREFIJO = ("/static/", "/.well-known/", "/api/licencia/")
+_EXENTAS = {"/activar", "/sw.js", "/favicon.ico", "/api/health", "/setup", "/api/marca"}
+_EXENTAS_PREFIJO = ("/static/", "/.well-known/", "/api/licencia/", "/api/setup/", "/brand/")
 
 
 async def middleware_licencia(request, call_next):
@@ -296,6 +367,18 @@ async def middleware_licencia(request, call_next):
 
     est = await run_in_threadpool(estado_cacheado)
     if est["permitido"]:
+        modulo = modulo_de_ruta(path)
+        if modulo and not modulo_incluido(modulo, est):
+            msg = f"El módulo «{modulo}» no está incluido en tu plan. Contacta a tu proveedor para ampliarlo."
+            if path.startswith("/api/"):
+                return JSONResponse(status_code=403, content={
+                    "detail": msg, "codigo": "MODULO_NO_INCLUIDO", "modulo": modulo})
+            from fastapi.responses import HTMLResponse
+            return HTMLResponse(
+                "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+                "<title>Módulo no incluido</title><body style='font-family:system-ui;max-width:480px;margin:15vh auto;"
+                f"padding:0 20px;text-align:center'><h2>Módulo no incluido</h2><p>{msg}</p>"
+                "<p><a href='/app'>Volver al inicio</a></p></body>", status_code=403)
         resp = await call_next(request)
         if est["estado"] == "en_gracia":
             resp.headers["X-Licencia-Estado"] = "en_gracia"

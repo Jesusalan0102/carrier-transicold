@@ -86,6 +86,14 @@ def crear_usuario(user: UserCreate, current_user=Depends(verify_token)):
     existing = execute_read("SELECT id FROM users WHERE username = %s", (user.username,))
     if existing:
         raise HTTPException(status_code=400, detail="El nombre de usuario ya existe")
+    from licencia import limite_usuarios
+    maximo = limite_usuarios()
+    if maximo:
+        total = execute_read("SELECT COUNT(*) AS n FROM users")[0]["n"]
+        if total >= maximo:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Tu licencia permite hasta {maximo} usuarios y ya los alcanzaste. Contacta a tu proveedor para ampliar el plan.")
     hashed_password = bcrypt.hashpw(user.password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
     try:
         execute_write(
