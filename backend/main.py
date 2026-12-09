@@ -83,6 +83,9 @@ app = FastAPI(
 # llevan los encabezados CORS. Solo actúa si LICENSE_REQUIRED=1 (por defecto no hace nada).
 from starlette.middleware.base import BaseHTTPMiddleware
 app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_licencia)
+# Marca del cliente (nombre, logo, colores) aplicada a las páginas HTML. Ver marca.py.
+from marca import middleware_marca
+app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_marca)
 
 app.add_middleware(
     CORSMiddleware,
@@ -156,6 +159,10 @@ app.include_router(asistencia_router,    prefix="/api")
 app.include_router(horarios_router)
 
 # ── Archivos estáticos (iconos, manifest, sw.js) ──────────────────────────────
+# El manifiesto lleva el nombre del cliente: su ruta debe registrarse ANTES del montaje de /static.
+import marca
+app.include_router(marca.router_manifest)
+app.include_router(marca.router)
 import pathlib
 _STATIC_DIR = pathlib.Path(__file__).parent / "static"
 if _STATIC_DIR.exists():
