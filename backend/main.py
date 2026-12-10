@@ -7,6 +7,10 @@ import os
 from dotenv import load_dotenv
 import logging
 load_dotenv()
+
+# Si JASS_ENFORCE_SECRETS=1 (Docker), no arranca con una SECRET_KEY de ejemplo o corta.
+from arranque import verificar_secretos
+verificar_secretos()
 logging.basicConfig(level=logging.INFO, format='%(levelname)s [%(name)s]: %(message)s')
 logger = logging.getLogger(__name__)
 

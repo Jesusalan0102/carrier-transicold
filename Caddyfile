@@ -1,0 +1,5 @@
+# HTTPS automático (Let's Encrypt). Requiere que DOMINIO apunte a este servidor y los puertos 80 y 443 estén abiertos.
+{$DOMINIO} {
+	encode zstd gzip
+	reverse_proxy app:8000
+}

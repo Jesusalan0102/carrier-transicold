@@ -15,9 +15,12 @@ router = APIRouter(prefix="/api/push", tags=["push"])
 _VAPID_PRIVATE_DEFAULT = "B4J2etCPRETTelmCuPZ4zK45_9xa3xFjGuKRZ55tUxI"
 _VAPID_PUBLIC_DEFAULT  = "BLSYNF4Fq1lNklFX-RjjAMVCVUetUM-U9ikZvc8IK--e4noIYJXk_TEEAeGR8_vrUG0vKs3TbE3VSmonmejhVN8"
 
-VAPID_PRIVATE = os.getenv("VAPID_PRIVATE_KEY", _VAPID_PRIVATE_DEFAULT)
-VAPID_PUBLIC  = os.getenv("VAPID_PUBLIC_KEY",  _VAPID_PUBLIC_DEFAULT)
-VAPID_EMAIL   = os.getenv("VAPID_EMAIL", "mailto:admin@carrier-transicold.com")
+# Con JASS_ENFORCE_SECRETS=1 (Docker) NO se usan las llaves de arriba: compartirlas entre instalaciones no es seguro.
+# Sin VAPID_PRIVATE_KEY / VAPID_PUBLIC_KEY propias, las notificaciones push quedan desactivadas (el resto funciona).
+_SIN_LLAVES_DE_EJEMPLO = os.getenv("JASS_ENFORCE_SECRETS", "0").strip().lower() in ("1", "true", "si", "yes")
+VAPID_PRIVATE = os.getenv("VAPID_PRIVATE_KEY") or ("" if _SIN_LLAVES_DE_EJEMPLO else _VAPID_PRIVATE_DEFAULT)
+VAPID_PUBLIC  = os.getenv("VAPID_PUBLIC_KEY") or ("" if _SIN_LLAVES_DE_EJEMPLO else _VAPID_PUBLIC_DEFAULT)
+VAPID_EMAIL   = os.getenv("VAPID_EMAIL") or "mailto:admin@carrier-transicold.com"
 
 
 class PushSubscription(BaseModel):

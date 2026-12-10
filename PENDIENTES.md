@@ -3,6 +3,11 @@
 Actualizado: 2026-11-12.
 
 ## Ya hecho
+- Producto vendible por licencia: planes y módulos en el serial, tope de usuarios, herramienta `herramientas/emitir_serial.py`, docs/LICENCIAS.md.
+- Marca configurable por cliente (`/app/marca`): nombre, logo y colores según plan.
+- Asistente de alta (`/setup`) con código de instalación; esquema base para BDs nuevas (`backend/schema/`) y exportador.
+- Docker (Dockerfile, docker-compose.yml, Caddy para HTTPS), README y docs/INSTALACION.md.
+- Material de Carrier fuera del producto: paquete opcional ignorado por git (`backend/paquetes/carrier/`).
 - Nombre del producto: **JASS Trace**. Renombrado lo visible (títulos, manifest, service worker, API, reportes y correos, logo local en lugar del logo de Carrier alojado en otro repo, nombre de la app Android).
 - Secciones por lote (Reefer/Evaporador/Blower/Tanque) en Inspección y Evidencia, y tarea "Video de liberación" (`cea191f`).
 - Firma "DESIGNED BY JASS SOLUTIONS" con el logo en el login (`3ee8209`).
@@ -30,3 +35,15 @@ Actualizado: 2026-11-12.
 
 ## Técnico menor
 - [ ] Prueba `test_todos_los_routers_quedaron_registrados` falla por la versión de FastAPI de mi entorno (ya fallaba antes de los cambios).
+
+
+## Siguiente (por prioridad)
+- [ ] **Generar `backend/schema/base.sql`** con `herramientas/exportar_esquema.py` desde la base de producción. Sin él, una instalación nueva no puede crear sus tablas.
+- [ ] Probar `docker compose up` en un servidor real (aquí no había Docker: se probó el mismo flujo con uvicorn + MariaDB).
+- [ ] Repo privado, rotar credenciales y limpiar el historial de git (contiene `.env`, el material de Carrier y llaves VAPID).
+- [ ] Seguridad: límite de intentos en login, CORS restringido, cabeceras de seguridad, recuperación de contraseña, 2FA.
+- [ ] Migraciones versionadas (Alembic) en lugar de `ALTER TABLE` sueltos en `db.py`.
+- [ ] Capacidad de video limitada por plan (Esencial).
+- [ ] Reescribir las páginas públicas (`/`, `/nosotros`, `/privacidad`, `/guia-mantenimiento`): hablan de refrigeración Carrier y el aviso de privacidad nombra al responsable.
+- [ ] Separar el HTML de `web_router.py` (12 mil líneas) en plantillas.
+- [ ] Constructor de formularios/inspecciones para que el cliente cree las suyas sin programar.
