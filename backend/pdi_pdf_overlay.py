@@ -20,7 +20,8 @@ fila que no se ha hecho aún. Ver README al final del archivo.
 import os
 import pymupdf as fitz
 
-ASSETS_DIR = os.path.join(os.path.dirname(__file__), "assets")
+from paquetes import ruta_assets
+ASSETS_DIR = str(ruta_assets())
 TEMPLATES_DIR = os.path.join(ASSETS_DIR, "templates")
 X4_OFICIAL = os.path.join(TEMPLATES_DIR, "pdi_x4_oficial.pdf")
 
@@ -184,7 +185,8 @@ def generar_pdi_pdf_overlay_x4(pdi: dict, datos: dict) -> bytes:
 
     # 3) Checklist: casillas marcadas (páginas 3 y 4)
     checkbox_positions = _all_checkbox_positions_x4(doc)
-    import pdi_templates as PDI
+    from paquetes import cargar_pdi_templates
+    PDI = cargar_pdi_templates()
     tpl = PDI.TEMPLATES["x4"]
     idx = 0
     for sec in tpl["secciones"]:

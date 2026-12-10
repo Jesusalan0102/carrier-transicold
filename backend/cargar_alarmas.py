@@ -16,7 +16,8 @@ load_dotenv()
 
 import pymysql
 
-JSON_PATH = Path(__file__).parent / "alarmas.json"
+from paquetes import ruta_alarmas_json
+JSON_PATH = ruta_alarmas_json()
 
 
 def main():

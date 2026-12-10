@@ -166,7 +166,7 @@ def _run_migrations():
             count6 = row6[0] if isinstance(row6, tuple) else list(row6.values())[0]
             if count6 == 0:
                 import json as _json, pathlib as _pl
-                _json_path = _pl.Path(__file__).parent / "alarmas.json"
+                from paquetes import ruta_alarmas_json as _rj; _json_path = _rj()
                 if _json_path.exists():
                     alarmas = _json.loads(_json_path.read_text(encoding="utf-8"))
                     for a in alarmas:
@@ -200,7 +200,7 @@ def _run_migrations():
                 # Tabla ya tiene datos: sincronizar SOLO el campo figuras si está vacío/NULL
                 # en algún registro que sí tiene figuras en el JSON (no pisa ediciones manuales).
                 import json as _json, pathlib as _pl
-                _json_path = _pl.Path(__file__).parent / "alarmas.json"
+                from paquetes import ruta_alarmas_json as _rj; _json_path = _rj()
                 if _json_path.exists():
                     alarmas = _json.loads(_json_path.read_text(encoding="utf-8"))
                     con_figuras = [a for a in alarmas if a.get("figuras")]

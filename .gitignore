@@ -8,3 +8,8 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Paquete de contenido de Carrier (material de terceros): NO se versiona ni se distribuye con el producto.
+# Ver backend/paquetes/carrier/LEEME.md
+backend/paquetes/carrier/*
+!backend/paquetes/carrier/LEEME.md

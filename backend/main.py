@@ -86,6 +86,9 @@ app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_licencia)
 # Marca del cliente (nombre, logo, colores) aplicada a las páginas HTML. Ver marca.py.
 from marca import middleware_marca
 app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_marca)
+# Contenido opcional de Carrier (PDI y alarmas): sin la carpeta del paquete esas rutas no existen. Ver paquetes.py.
+import paquetes
+app.add_middleware(BaseHTTPMiddleware, dispatch=paquetes.middleware_paquetes)
 # Instalación nueva (sin usuarios): la portada y /app llevan al asistente /setup. Ver setup_inicial.py.
 from setup_inicial import middleware_setup
 app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_setup)
@@ -170,6 +173,9 @@ import setup_inicial
 app.include_router(setup_inicial.router)
 import pathlib
 _STATIC_DIR = pathlib.Path(__file__).parent / "static"
+# Figuras del paquete de Carrier (si está instalado): deben montarse ANTES que /static.
+if paquetes.ruta_figuras().is_dir():
+    app.mount("/static/alarmas_figuras", StaticFiles(directory=str(paquetes.ruta_figuras())), name="alarmas_figuras")
 if _STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 

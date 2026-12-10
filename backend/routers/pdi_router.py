@@ -27,7 +27,8 @@ from zoneinfo import ZoneInfo
 
 from auth import verify_token
 from db import execute_read, execute_write, execute_write_with_id
-import pdi_templates as PDI
+from paquetes import cargar_pdi_templates
+PDI = cargar_pdi_templates()   # None si el paquete de Carrier no está instalado (sus rutas quedan bloqueadas)
 from pdi_pdf import generar_pdi_pdf
 from pdi_pdf_overlay import generar_pdi_pdf_overlay_x4
 
