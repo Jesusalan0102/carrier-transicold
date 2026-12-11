@@ -1,5 +1,5 @@
 // Service Worker — JASS Trace
-const CACHE_NAME = 'jasstrace-v1';
+const CACHE_NAME = 'jasstrace-v2';
 const OFFLINE_URL = '/app';
 
 const PRECACHE = [
