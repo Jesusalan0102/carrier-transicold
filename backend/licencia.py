@@ -52,7 +52,7 @@ MODULOS = {
     "inventario": ("/api/inventario", "/app/inventario"),
     "tickets":    ("/api/tickets", "/app/tickets", "/app/solicitud", "/app/mis-tickets"),
     "schedule":   ("/api/schedule",),
-    "video":      ("/api/evidencias/video", "/app/verificar-videos"),
+    "video":      ("/api/evidencias/video",),
     # Se aplican dentro del propio módulo de marca, no por ruta:
     "marca":          (),     # nombre y logo propios
     "marca_completa": (),     # además, colores propios

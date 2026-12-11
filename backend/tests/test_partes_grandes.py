@@ -75,10 +75,3 @@ def test_servir_video_en_partes_con_range(fp, monkeypatch):
     r = c.get("/api/evidencias/foto/9", headers={"Range": "bytes=4194000-4195000"})
     assert r.status_code == 206 and r.content == DATA[4194000:4195001]
     assert r.headers["content-range"] == f"bytes 4194000-4195000/{len(DATA)}"
-
-
-def test_verificar_videos_no_marca_perdido_si_esta_en_partes():
-    base = {"tipo": "video", "u_unit": "U1", "u_oculto": 0, "asignacion_id": 5, "a_id": 5,
-            "unit_number": "U1", "a_unidad": "U1", "en_db": 0, "onedrive_item_id": None}
-    assert er._evaluar_video({**base, "n_partes": 3})["ubicacion"] == "base_de_datos"
-    assert er._evaluar_video({**base, "n_partes": 0})["ubicacion"] == "PERDIDO"

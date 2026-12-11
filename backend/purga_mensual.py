@@ -114,7 +114,6 @@ def construir_plan(corte):
         ("comentarios_asistencia", "semana < %s", (c,), [("comentarios_asistencia", "semana")]),
         ("reportes_unidad", "fecha < %s", (c,), [("reportes_unidad", "fecha")]),
         ("reportes_lote_envios", "fecha < %s", (c,), [("reportes_lote_envios", "fecha")]),
-        ("juegos_puntajes", "fecha < %s", (c,), [("juegos_puntajes", "fecha")]),
         ("unidades",
          "fecha_registro < %s "
          f"AND unit_number NOT IN ({UNIDADES_EN_ASIG_QUE_SE_QUEDAN}) "

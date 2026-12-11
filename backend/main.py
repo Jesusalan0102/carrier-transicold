@@ -60,7 +60,6 @@ from routers.toma_valores_router import router as toma_valores_router
 from routers.pdi_router         import router as pdi_router
 from routers.comentarios_router import router as comentarios_router
 from routers.alarmas_router     import router as alarmas_router
-from routers.juegos_router      import router as juegos_router
 from routers.schedule_router    import router as schedule_router
 from routers.respaldo_router    import router as respaldo_router
 from routers.ws                 import router as ws_router
@@ -155,7 +154,6 @@ app.include_router(toma_valores_router)
 app.include_router(pdi_router)
 app.include_router(comentarios_router)
 app.include_router(alarmas_router)
-app.include_router(juegos_router)
 app.include_router(schedule_router)
 app.include_router(respaldo_router)
 app.include_router(ws_router)

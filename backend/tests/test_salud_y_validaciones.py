@@ -127,10 +127,9 @@ window.subirVideoResumible = async (file, o) => { subidas.push(o.clientId); if (
 
 # ── el JavaScript YA RENDERIZADO de las páginas que tocamos debe ser válido ───────
 @pytest.mark.skipif(not shutil.which("node"), reason="node no disponible")
-def test_js_renderizado_de_admin_y_verificar_videos(tmp_path):
+def test_js_renderizado_de_admin_y_mis_tareas(tmp_path):
     import re
     htmls = {"admin": asyncio.run(wr.admin()).body.decode("utf-8"),
-             "verificar": asyncio.run(wr.verificar_videos_page()).body.decode("utf-8"),
              "mis_tareas": asyncio.run(wr.mis_tareas()).body.decode("utf-8")}
     for nombre, h in htmls.items():
         for i, bloque in enumerate(re.findall(r"<script>(.*?)</script>", h, flags=re.S)):

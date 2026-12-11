@@ -132,7 +132,7 @@ def test_menu_lateral_usa_iconos_no_emoji():
     assert 'class="ti ti-${item.icon}"' in html
     for icono in ("chart-bar", "target-arrow", "ticket", "package", "camera",
                   "users", "bolt", "map-pin", "clock", "bell",
-                  "device-gamepad-2", "settings"):
+                  "settings"):
         assert f"icon: '{icono}'" in html, f"Falta el icono '{icono}' en el menú"
 
 

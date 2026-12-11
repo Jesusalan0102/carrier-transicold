@@ -18,7 +18,7 @@ import pathlib
 import re
 import sys
 
-EXCLUIR = {"licencia_activa", "licencia_instalacion", "marca_config", "users_backup"}
+EXCLUIR = {"licencia_activa", "licencia_instalacion", "marca_config", "users_backup", "juegos_puntajes"}
 DESTINO = pathlib.Path(__file__).resolve().parent.parent / "backend" / "schema" / "base.sql"
 
 

@@ -183,7 +183,7 @@ def _avisar_admins(titulo: str, cuerpo: str) -> None:
     try:
         from routers.push_router import send_push_to_users
         admins = [r["username"] for r in (execute_read("SELECT username FROM users WHERE role='admin'") or [])]
-        send_push_to_users(admins, titulo, cuerpo, tag="salud-evidencia", url="/app/verificar-videos")
+        send_push_to_users(admins, titulo, cuerpo, tag="salud-evidencia", url="/app")
     except Exception as e:
         logger.warning(f"[salud] no se pudo enviar el aviso push: {e}")
 

@@ -1,4 +1,4 @@
-"""El panel y la página Verificar videos traen el visor de evidencia (y su JS es válido)."""
+"""El panel de administración trae el visor de evidencia (y su JS es válido)."""
 import asyncio, re, shutil, subprocess
 import pytest
 from routers import web_router as wr
@@ -13,11 +13,6 @@ def test_actividades_tiene_boton_ver_evidencia_y_modal():
     assert "verEvidenciaTarea(${r.id})" in h and 'id="te-modal"' in h
     assert "/api/evidencias/por-actividad/" in h and "Descargar" in h
     assert 'id="ev-filtro-tipo"' in h and "evCambioUnidad()" in h
-
-
-def test_verificar_videos_tiene_reproductor():
-    h = _html(asyncio.run(wr.verificar_videos_page()))
-    assert "vvVer(" in h and 'id="vvVideo"' in h and "Descargar video" in h
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node no disponible")
