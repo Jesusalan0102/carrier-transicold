@@ -166,7 +166,7 @@ def _run_migrations():
             count6 = row6[0] if isinstance(row6, tuple) else list(row6.values())[0]
             if count6 == 0:
                 import json as _json, pathlib as _pl
-                _json_path = _pl.Path(__file__).parent / "alarmas.json"
+                from paquetes import ruta_alarmas_json as _rj; _json_path = _rj()
                 if _json_path.exists():
                     alarmas = _json.loads(_json_path.read_text(encoding="utf-8"))
                     for a in alarmas:
@@ -200,7 +200,7 @@ def _run_migrations():
                 # Tabla ya tiene datos: sincronizar SOLO el campo figuras si está vacío/NULL
                 # en algún registro que sí tiene figuras en el JSON (no pisa ediciones manuales).
                 import json as _json, pathlib as _pl
-                _json_path = _pl.Path(__file__).parent / "alarmas.json"
+                from paquetes import ruta_alarmas_json as _rj; _json_path = _rj()
                 if _json_path.exists():
                     alarmas = _json.loads(_json_path.read_text(encoding="utf-8"))
                     con_figuras = [a for a in alarmas if a.get("figuras")]
@@ -1022,9 +1022,15 @@ def init_db():
         password=os.getenv("DB_PASSWORD"),
         database=os.getenv("DB_NAME"),
         charset='utf8mb4',
-        # ssl={"ca": "/etc/ssl/certs/ca-certificates.crt"}  # Descomenta si CleverCloud requiere SSL
+        # DB_SSL=1 para bases que exigen TLS (TiDB Cloud, RDS, …). Por defecto sin TLS, como siempre.
+        **({"ssl": {"ca": os.getenv("DB_SSL_CA", "/etc/ssl/certs/ca-certificates.crt")}}
+           if os.getenv("DB_SSL", "0").strip() in ("1", "true", "si", "yes") else {}),
     )
     print("✅ Pool de conexiones DB inicializado correctamente")
+
+    # ── Base nueva: crear las tablas originales antes de migrar (no hace nada si ya existen) ──
+    import esquema
+    esquema.aplicar_si_hace_falta(pool.connection)
 
     # ── Migraciones automáticas (idempotentes) ────────────────────────────────
     _run_migrations()

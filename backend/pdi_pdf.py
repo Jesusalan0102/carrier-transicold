@@ -28,7 +28,8 @@ from reportlab.platypus import (
 from reportlab.platypus.flowables import HRFlowable
 
 TZ = ZoneInfo("America/Tijuana")
-ASSETS_DIR = os.path.join(os.path.dirname(__file__), "assets")
+from paquetes import ruta_assets
+ASSETS_DIR = str(ruta_assets())
 LOGO_PATH = os.path.join(ASSETS_DIR, "carrier_logo.png")
 
 DOC_NUM = {"x4": "62-90493-00 Rev B", "vector": "62-90494-00 Rev B"}

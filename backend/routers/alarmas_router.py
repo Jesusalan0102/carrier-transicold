@@ -68,7 +68,8 @@ def seed_alarmas(current_user=Depends(verify_token)):
     if n > 0:
         return {"ok": True, "mensaje": f"La tabla ya tiene {n} alarmas. No se hizo nada."}
 
-    json_path = pathlib.Path(__file__).parent.parent / "alarmas.json"
+    from paquetes import ruta_alarmas_json
+    json_path = ruta_alarmas_json()
     if not json_path.exists():
         raise HTTPException(status_code=500, detail="alarmas.json no encontrado en el servidor")
 

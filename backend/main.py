@@ -7,6 +7,10 @@ import os
 from dotenv import load_dotenv
 import logging
 load_dotenv()
+
+# Si JASS_ENFORCE_SECRETS=1 (Docker), no arranca con una SECRET_KEY de ejemplo o corta.
+from arranque import verificar_secretos
+verificar_secretos()
 logging.basicConfig(level=logging.INFO, format='%(levelname)s [%(name)s]: %(message)s')
 logger = logging.getLogger(__name__)
 
@@ -83,6 +87,15 @@ app = FastAPI(
 # llevan los encabezados CORS. Solo actúa si LICENSE_REQUIRED=1 (por defecto no hace nada).
 from starlette.middleware.base import BaseHTTPMiddleware
 app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_licencia)
+# Marca del cliente (nombre, logo, colores) aplicada a las páginas HTML. Ver marca.py.
+from marca import middleware_marca
+app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_marca)
+# Contenido opcional de Carrier (PDI y alarmas): sin la carpeta del paquete esas rutas no existen. Ver paquetes.py.
+import paquetes
+app.add_middleware(BaseHTTPMiddleware, dispatch=paquetes.middleware_paquetes)
+# Instalación nueva (sin usuarios): la portada y /app llevan al asistente /setup. Ver setup_inicial.py.
+from setup_inicial import middleware_setup
+app.add_middleware(BaseHTTPMiddleware, dispatch=middleware_setup)
 
 app.add_middleware(
     CORSMiddleware,
@@ -156,8 +169,17 @@ app.include_router(asistencia_router,    prefix="/api")
 app.include_router(horarios_router)
 
 # ── Archivos estáticos (iconos, manifest, sw.js) ──────────────────────────────
+# El manifiesto lleva el nombre del cliente: su ruta debe registrarse ANTES del montaje de /static.
+import marca
+app.include_router(marca.router_manifest)
+app.include_router(marca.router)
+import setup_inicial
+app.include_router(setup_inicial.router)
 import pathlib
 _STATIC_DIR = pathlib.Path(__file__).parent / "static"
+# Figuras del paquete de Carrier (si está instalado): deben montarse ANTES que /static.
+if paquetes.ruta_figuras().is_dir():
+    app.mount("/static/alarmas_figuras", StaticFiles(directory=str(paquetes.ruta_figuras())), name="alarmas_figuras")
 if _STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 
@@ -188,6 +210,7 @@ async def root():
 @app.on_event("startup")
 async def startup_event():
     init_db()
+    setup_inicial.anunciar_si_hace_falta()
     import asyncio
     from routers.ws import monitor_corriendo_6h
     from reportes_semanales import programador_reporte_semanal
