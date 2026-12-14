@@ -16,7 +16,7 @@ from auth import verify_token
 
 PAGINA = ("<html><head><title>Panel – JASS Trace</title></head><body>"
           "<img src=\"/static/jass-logo.png\" alt=\"JASS Trace\"><img src=\"/static/jass-logo.png\">"
-          "<img src=\"/static/jass-logo.png\" alt=\"JASS Solutions\" width=\"34\">"
+          "<img src=\"/static/jass-solutions-logo.png\" alt=\"JASS Solutions\" width=\"34\">"
           "<footer>© 2026 JASS Solutions — JASS Trace</footer>"
           "<script>document.title='x – JASS Trace';</script></body></html>")
 
@@ -58,7 +58,7 @@ def test_reemplaza_nombre_logo_y_pie():
     assert "<title>Panel – Taller Ñandú</title>" in r
     assert "document.title='x – Taller Ñandú';" in r
     assert r.count("/brand/logo?v=7") == 2                      # las dos imágenes de la app
-    assert 'src="/static/jass-logo.png" alt="JASS Solutions"' in r   # la firma de JASS se conserva
+    assert 'src="/static/jass-solutions-logo.png" alt="JASS Solutions"' in r   # la firma de JASS se conserva
     assert "© 2026 Taller Ñandú · Powered by JASS Trace" in r
     assert "JASS Solutions — " not in r
 
@@ -71,7 +71,7 @@ def test_marca_completa_quita_powered_by_y_pone_colores():
 
 def test_solo_nombre_sin_logo_deja_la_imagen_original():
     r = marca.aplicar_marca(PAGINA, cfg(logo=None))
-    assert "/brand/logo" not in r and r.count("/static/jass-logo.png") == 3
+    assert "/brand/logo" not in r and r.count("/static/jass-logo.png") == 2
 
 
 def test_el_nombre_se_escapa_en_html():

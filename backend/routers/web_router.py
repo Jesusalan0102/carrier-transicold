@@ -957,7 +957,7 @@ async def login():
                 <button type="submit" class="btn-primary">Ingresar al Sistema</button>
             </form>
             <a class="jass-firma" href="https://jass-solutions.netlify.app" target="_blank" rel="noopener" aria-label="Designed by JASS Solutions">
-                <img src="/static/jass-logo.png" alt="JASS Solutions" width="34" height="34">
+                <img src="/static/jass-solutions-logo.png" alt="JASS Solutions" width="34" height="34">
                 <span>DESIGNED BY <b>JASS SOLUTIONS</b></span>
             </a>
         </div>
