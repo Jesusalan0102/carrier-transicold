@@ -16,6 +16,12 @@ Formato del serial:  CTL1.<payload JSON en base64url>.<firma Ed25519 en base64ur
     "p" plan ("esencial" | "profesional" | "empresarial"), "u" máximo de usuarios (0 o ausente = sin límite),
     "m" lista explícita de módulos incluidos (tiene prioridad sobre el plan). Ver PLANES y MODULOS.
 
+Formato v2 (JL2.…): lo emite el JASS Master. Lleva el producto, el identificador de llave (kid), el plan, los usuarios,
+los módulos y límites ya resueltos. Se verifica con jass_licensing (copia de solo verificación) y estas variables:
+  LICENSE_PUBLIC_KEYS   "kid:llave,kid2:llave2" — todas las llaves públicas del producto (activas y retiradas)
+  LICENSE_PRODUCT       identificador de este producto en el master (por defecto "jass-trace")
+Los seriales v1 (CTL1.…) siguen funcionando exactamente igual con LICENSE_PUBLIC_KEY.
+
 Variables de entorno
   LICENSE_REQUIRED        1 para exigir licencia (por defecto 0)
   LICENSE_PUBLIC_KEY      llave pública que imprime `keygen_licencias.py init`
@@ -66,6 +72,9 @@ PLANES = {
 }
 
 
+import jass_licensing as _jl
+
+
 class LicenciaError(Exception):
     """Serial inválido, vencido, revocado o de otra instalación."""
 
@@ -106,6 +115,48 @@ def _clave_publica() -> Ed25519PublicKey:
         raise LicenciaError("LICENSE_PUBLIC_KEY del servidor no es válida.")
 
 
+def _claves_extra() -> list:
+    """Llaves públicas adicionales de LICENSE_PUBLIC_KEYS (rotación de llaves). Vacío si no está definida."""
+    try:
+        textos = _jl.cargar_claves(os.getenv("LICENSE_PUBLIC_KEYS", "")).values()
+    except _jl.LicenciaError as e:
+        raise LicenciaError(str(e))
+    llaves = []
+    for t in textos:
+        try:
+            llaves.append(Ed25519PublicKey.from_public_bytes(_b64d(t)))
+        except (ValueError, LicenciaError):
+            raise LicenciaError("Una de las llaves de LICENSE_PUBLIC_KEYS no es válida.")
+    return llaves
+
+
+def _claves_v2() -> dict:
+    try:
+        claves = _jl.cargar_claves(os.getenv("LICENSE_PUBLIC_KEYS", ""))
+    except _jl.LicenciaError as e:
+        raise LicenciaError(str(e))
+    principal = os.getenv("LICENSE_PUBLIC_KEY", "").strip()
+    if principal and "" not in claves:
+        claves[""] = principal                       # comodín: sirve para cualquier kid que no esté listado
+    return claves
+
+
+def _decodificar_v2(serial: str) -> dict:
+    claves = _claves_v2()
+    if not claves:
+        raise LicenciaError("El servidor no tiene configurada la clave pública de licencias (LICENSE_PUBLIC_KEYS).")
+    try:
+        lic = _jl.verificar(serial, claves, producto=os.getenv("LICENSE_PRODUCT", "jass-trace").strip() or None)
+    except _jl.LicenciaError as e:
+        raise LicenciaError(str(e))
+    return {
+        "id": lic.id, "cliente": lic.cliente, "emitida": lic.emitida_ts, "vence": lic.vence_ts,
+        "instancia": lic.instalacion, "plan": lic.plan, "usuarios_max": lic.usuarios_max,
+        "modulos": sorted(lic.modulos) if lic.modulos is not None else None,
+        "producto": lic.producto, "kid": lic.kid, "limites": dict(lic.limites),
+    }
+
+
 def _lista_modulos(valor):
     if valor is None:
         return None
@@ -124,13 +175,28 @@ def modulos_efectivos(datos: dict):
 def decodificar(serial: str) -> dict:
     """Verifica la firma y devuelve los datos de la licencia. Lanza LicenciaError si no es auténtico."""
     s = re.sub(r"\s+", "", serial or "")        # los correos suelen partir el texto en varias líneas
+    if s.startswith(_jl.PREFIJO_V2 + "."):
+        return _decodificar_v2(s)
     partes = s.split(".")
     if len(partes) != 3 or partes[0] != PREFIJO:
         raise LicenciaError("Formato de serial no válido.")
     payload, firma = _b64d(partes[1]), _b64d(partes[2])
+    extras = _claves_extra()
     try:
-        _clave_publica().verify(firma, payload)
-    except InvalidSignature:
+        principal = _clave_publica()
+    except LicenciaError:
+        if not extras:                                # sin ninguna llave configurada: el mensaje de siempre
+            raise
+        principal = None
+    verificado = False
+    for llave in ([principal] if principal else []) + extras:
+        try:
+            llave.verify(firma, payload)
+            verificado = True
+            break
+        except InvalidSignature:
+            continue
+    if not verificado:
         raise LicenciaError("Serial no válido (la firma no coincide).")
     try:
         d = json.loads(payload.decode("utf-8"))

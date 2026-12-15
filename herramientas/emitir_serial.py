@@ -2,6 +2,9 @@
 """
 emitir_serial.py — genera las llaves de licencias y emite seriales firmados para tus clientes.
 
+NOTA: para varios productos y clientes usa el JASS Master (jass-master), que emite el formato v2. Esta herramienta emite el
+formato v1 y se conserva para no romper nada mientras migras.
+
 ⚠ La llave PRIVADA es lo que te permite vender. Guárdala fuera del repositorio y respáldala en dos lugares:
 si la pierdes no podrás emitir ni renovar licencias; si se filtra, cualquiera podrá fabricarlas.
 
