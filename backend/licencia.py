@@ -39,7 +39,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 logger = logging.getLogger(__name__)
 
-PREFIJO = "CTL1"
+PREFIJO = "CTL1"        # formato v1 (keygen_licencias.py)
+PREFIJO_V2 = "JL2"      # formato v2 (JASS Master): payload {"c","exp","iat","id","k","m","pl","pr","u","v":2}
 CACHE_TTL_SEG = 30
 INTENTOS_MAX = 10          # intentos de activación por IP...
 INTENTOS_VENTANA_SEG = 600  # ...cada 10 minutos
@@ -96,8 +97,18 @@ def _b64d(texto: str) -> bytes:
         raise LicenciaError("El serial tiene caracteres no válidos.")
 
 
-def _clave_publica() -> Ed25519PublicKey:
-    raw = os.getenv("LICENSE_PUBLIC_KEY", "").strip()
+def _clave_publica(kid: str = "") -> Ed25519PublicKey:
+    """Llave pública de verificación. LICENSE_PUBLIC_KEYS="k1=<llave>,k2=<llave>" sirve a los seriales v2 por id de llave;
+    si no está, o el id no aparece, se usa LICENSE_PUBLIC_KEY."""
+    raw = ""
+    if kid:
+        for par in os.getenv("LICENSE_PUBLIC_KEYS", "").split(","):
+            nombre, _, valor = par.partition("=")
+            if nombre.strip() == kid and valor.strip():
+                raw = valor.strip()
+                break
+    if not raw:
+        raw = os.getenv("LICENSE_PUBLIC_KEY", "").strip()
     if not raw:
         raise LicenciaError("El servidor no tiene configurada la clave pública de licencias (LICENSE_PUBLIC_KEY).")
     try:
@@ -125,24 +136,35 @@ def decodificar(serial: str) -> dict:
     """Verifica la firma y devuelve los datos de la licencia. Lanza LicenciaError si no es auténtico."""
     s = re.sub(r"\s+", "", serial or "")        # los correos suelen partir el texto en varias líneas
     partes = s.split(".")
-    if len(partes) != 3 or partes[0] != PREFIJO:
+    if len(partes) != 3 or partes[0] not in (PREFIJO, PREFIJO_V2):
         raise LicenciaError("Formato de serial no válido.")
+    v2 = partes[0] == PREFIJO_V2
     payload, firma = _b64d(partes[1]), _b64d(partes[2])
+    kid = ""
+    if v2:
+        try:
+            kid = str(json.loads(payload.decode("utf-8")).get("k") or "")
+        except (ValueError, UnicodeDecodeError, AttributeError):
+            raise LicenciaError("El contenido del serial está dañado.")
     try:
-        _clave_publica().verify(firma, payload)
+        _clave_publica(kid).verify(firma, payload)
     except InvalidSignature:
         raise LicenciaError("Serial no válido (la firma no coincide).")
     try:
         d = json.loads(payload.decode("utf-8"))
-        if d.get("v") != 1:
+        if d.get("v") != (2 if v2 else 1):
             raise ValueError("versión")
+        if v2:
+            producto = os.getenv("LICENSE_PRODUCT", "jass-trace").strip().lower()
+            if producto and str(d.get("pr") or "").strip().lower() not in ("", producto):
+                raise LicenciaError("Este serial es de otro producto.")
         return {
             "id": str(d["id"]).lower(),
             "cliente": str(d["c"]),
             "emitida": int(d.get("iat") or 0),
             "vence": int(d.get("exp") or 0),          # 0 = indefinida
             "instancia": str(d.get("i") or ""),
-            "plan": str(d.get("p") or "").strip().lower(),
+            "plan": str(d.get("pl" if v2 else "p") or "").strip().lower(),
             "usuarios_max": max(0, int(d.get("u") or 0)),     # 0 = sin límite
             "modulos": _lista_modulos(d.get("m")),             # None = lo que diga el plan
         }
