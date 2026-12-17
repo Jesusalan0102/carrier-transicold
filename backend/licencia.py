@@ -35,6 +35,7 @@ import uuid
 from collections import defaultdict, deque
 
 from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 logger = logging.getLogger(__name__)
@@ -97,6 +98,27 @@ def _b64d(texto: str) -> bytes:
         raise LicenciaError("El serial tiene caracteres no válidos.")
 
 
+def _leer_clave(raw: str) -> Ed25519PublicKey:
+    """Acepta la llave pública en cualquiera de sus formas comunes: PEM, SPKI/DER en base64 (44 bytes),
+    32 bytes crudos en base64/base64url o en hexadecimal. Entre comillas o con saltos de línea también sirve."""
+    raw = raw.strip().strip("\"'").strip().replace("\\n", "\n")
+    if "BEGIN" in raw:
+        llave = serialization.load_pem_public_key(raw.encode("ascii"))
+        if not isinstance(llave, Ed25519PublicKey):
+            raise ValueError("no es Ed25519")
+        return llave
+    limpio = re.sub(r"\s+", "", raw)
+    if re.fullmatch(r"[0-9a-fA-F]{64}", limpio):
+        return Ed25519PublicKey.from_public_bytes(bytes.fromhex(limpio))
+    datos = _b64d(limpio)
+    if len(datos) == 32:
+        return Ed25519PublicKey.from_public_bytes(datos)
+    llave = serialization.load_der_public_key(datos)
+    if not isinstance(llave, Ed25519PublicKey):
+        raise ValueError("no es Ed25519")
+    return llave
+
+
 def _clave_publica(kid: str = "") -> Ed25519PublicKey:
     """Llave pública de verificación. LICENSE_PUBLIC_KEYS="k1=<llave>,k2=<llave>" sirve a los seriales v2 por id de llave;
     si no está, o el id no aparece, se usa LICENSE_PUBLIC_KEY."""
@@ -112,9 +134,9 @@ def _clave_publica(kid: str = "") -> Ed25519PublicKey:
     if not raw:
         raise LicenciaError("El servidor no tiene configurada la clave pública de licencias (LICENSE_PUBLIC_KEY).")
     try:
-        return Ed25519PublicKey.from_public_bytes(_b64d(raw))
-    except (ValueError, LicenciaError):
-        raise LicenciaError("LICENSE_PUBLIC_KEY del servidor no es válida.")
+        return _leer_clave(raw)
+    except Exception:
+        raise LicenciaError("LICENSE_PUBLIC_KEY del servidor no es válida (debe ser la llave pública Ed25519 de tu generador).")
 
 
 def _lista_modulos(valor):
