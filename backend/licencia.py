@@ -43,6 +43,7 @@ logger = logging.getLogger(__name__)
 PREFIJO = "CTL1"        # formato v1 (keygen_licencias.py)
 # Llaves públicas de JASS Master por id de llave (son públicas: solo verifican, no firman).
 LLAVES_PUBLICAS = {"k1": "_SMCDnYu4UB3rh_QKRc-qhzlqxx0m4hw99zzMu7I71I"}
+BUILD = "jl2-v4"        # se muestra en los errores de llave para saber qué código corre en el servidor
 PREFIJO_V2 = "JL2"      # formato v2 (JASS Master): payload {"c","exp","iat","id","k","m","pl","pr","u","v":2}
 CACHE_TTL_SEG = 30
 INTENTOS_MAX = 10          # intentos de activación por IP...
@@ -122,25 +123,27 @@ def _leer_clave(raw: str) -> Ed25519PublicKey:
 
 
 def _clave_publica(kid: str = "") -> Ed25519PublicKey:
-    """Llave pública de verificación. LICENSE_PUBLIC_KEYS="k1=<llave>,k2=<llave>" sirve a los seriales v2 por id de llave;
-    si no está, o el id no aparece, se usa LICENSE_PUBLIC_KEY."""
-    raw = ""
+    """Llave pública de verificación. Orden: LICENSE_PUBLIC_KEYS ("k1=<llave>,k2=<llave>") por id de llave del serial v2,
+    luego LLAVES_PUBLICAS (incrustadas) y por último LICENSE_PUBLIC_KEY."""
+    raw, origen = "", ""
     if kid:
         for par in os.getenv("LICENSE_PUBLIC_KEYS", "").split(","):
             nombre, _, valor = par.partition("=")
             if nombre.strip() == kid and valor.strip():
-                raw = valor.strip()
+                raw, origen = valor.strip(), "LICENSE_PUBLIC_KEYS"
                 break
-        if not raw:
-            raw = LLAVES_PUBLICAS.get(kid, "")
+        if not raw and LLAVES_PUBLICAS.get(kid):
+            raw, origen = LLAVES_PUBLICAS[kid], "incrustada"
     if not raw:
-        raw = os.getenv("LICENSE_PUBLIC_KEY", "").strip()
+        raw, origen = os.getenv("LICENSE_PUBLIC_KEY", "").strip(), "LICENSE_PUBLIC_KEY"
     if not raw:
         raise LicenciaError("El servidor no tiene configurada la clave pública de licencias (LICENSE_PUBLIC_KEY).")
     try:
         return _leer_clave(raw)
-    except Exception:
-        raise LicenciaError("LICENSE_PUBLIC_KEY del servidor no es válida (debe ser la llave pública Ed25519 de tu generador).")
+    except Exception as e:
+        logger.warning("Llave pública no legible (origen=%s, kid=%s, largo=%d): %s", origen, kid or "-", len(raw), e)
+        raise LicenciaError("LICENSE_PUBLIC_KEY del servidor no es válida (debe ser la llave pública Ed25519 de tu generador). "
+                            f"[{BUILD} · llave {kid or 'sin id'} · origen {origen} · {len(raw)} caracteres]")
 
 
 def _lista_modulos(valor):
@@ -175,7 +178,7 @@ def decodificar(serial: str) -> dict:
     try:
         _clave_publica(kid).verify(firma, payload)
     except InvalidSignature:
-        raise LicenciaError("Serial no válido (la firma no coincide).")
+        raise LicenciaError(f"Serial no válido (la firma no coincide). [{BUILD}]")
     try:
         d = json.loads(payload.decode("utf-8"))
         if d.get("v") != (2 if v2 else 1):
