@@ -41,6 +41,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 logger = logging.getLogger(__name__)
 
 PREFIJO = "CTL1"        # formato v1 (keygen_licencias.py)
+# Llaves públicas de JASS Master por id de llave (son públicas: solo verifican, no firman).
+LLAVES_PUBLICAS = {"k1": "_SMCDnYu4UB3rh_QKRc-qhzlqxx0m4hw99zzMu7I71I"}
 PREFIJO_V2 = "JL2"      # formato v2 (JASS Master): payload {"c","exp","iat","id","k","m","pl","pr","u","v":2}
 CACHE_TTL_SEG = 30
 INTENTOS_MAX = 10          # intentos de activación por IP...
@@ -129,6 +131,8 @@ def _clave_publica(kid: str = "") -> Ed25519PublicKey:
             if nombre.strip() == kid and valor.strip():
                 raw = valor.strip()
                 break
+        if not raw:
+            raw = LLAVES_PUBLICAS.get(kid, "")
     if not raw:
         raw = os.getenv("LICENSE_PUBLIC_KEY", "").strip()
     if not raw:
