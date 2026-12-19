@@ -75,6 +75,7 @@ Todo se define con variables de entorno (en Docker, en `.env`). Las principales:
 | `SETUP_TOKEN` | Código que pide `/setup`. Si falta, se genera uno y se imprime en el registro. |
 | `LICENSE_REQUIRED`, `LICENSE_PUBLIC_KEY` | Exigir serial de activación y llave pública con la que se verifican. |
 | `LICENSE_GRACE_DAYS`, `LICENSE_REVOKED_IDS` | Días de gracia tras vencer; ids de licencias revocadas. |
+| `LICENSE_PUBLIC_KEYS`, `LICENSE_PRODUCT` | Llaves públicas (`kid:llave,…`) y nombre del producto, para seriales v2 del JASS Master. |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_SSL` | Conexión a la base (sin Docker). `DB_SSL=1` para bases que exigen TLS. |
 | `APP_BASE_URL` | URL pública para armar enlaces en correos y avisos. |
 | `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_EMAIL` | Notificaciones push. Sin llaves propias, quedan desactivadas en Docker. |

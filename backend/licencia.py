@@ -101,6 +101,9 @@ def _b64d(texto: str) -> bytes:
         raise LicenciaError("El serial tiene caracteres no válidos.")
 
 
+_RE_PAR_LLAVE = re.compile(r"^\s*([A-Za-z0-9_-]{1,32})\s*[:=]\s*(\S.*?)\s*$")
+
+
 def _leer_clave(raw: str) -> Ed25519PublicKey:
     """Acepta la llave pública en cualquiera de sus formas comunes: PEM, SPKI/DER en base64 (44 bytes),
     32 bytes crudos en base64/base64url o en hexadecimal. Entre comillas o con saltos de línea también sirve."""
@@ -128,9 +131,9 @@ def _clave_publica(kid: str = "") -> Ed25519PublicKey:
     raw, origen = "", ""
     if kid:
         for par in os.getenv("LICENSE_PUBLIC_KEYS", "").split(","):
-            nombre, _, valor = par.partition("=")
-            if nombre.strip() == kid and valor.strip():
-                raw, origen = valor.strip(), "LICENSE_PUBLIC_KEYS"
+            m = _RE_PAR_LLAVE.match(par)           # acepta "k1=<llave>" y también "k1:<llave>" (como lo muestra el JASS Master)
+            if m and m.group(1) == kid:
+                raw, origen = m.group(2), "LICENSE_PUBLIC_KEYS"
                 break
         if not raw and LLAVES_PUBLICAS.get(kid):
             raw, origen = LLAVES_PUBLICAS[kid], "incrustada"

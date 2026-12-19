@@ -1,5 +1,14 @@
 # Licencias: emitir, activar y renovar
 
+> **Recomendado: emite los seriales desde el JASS Master** (proyecto aparte, `jass-master`): un panel web con 2FA que
+> administra todos tus productos y clientes, con auditoría, renovaciones y revocación. Genera el formato **v2** (`JL2.…`),
+> que lleva el producto, la llave y el plan ya resueltos. **Los seriales v1 (`CTL1.…`) siguen funcionando exactamente igual**
+> y esta herramienta (`herramientas/emitir_serial.py`) sigue disponible mientras migras.
+>
+> Para aceptar seriales v2 no hace falta cambiar nada si ya usas `LICENSE_PUBLIC_KEY`. Si el master rota llaves o maneja
+> varias, define además `LICENSE_PUBLIC_KEYS="k1:llave,k2:llave"` (el master te muestra el valor exacto) y, si el
+> identificador del producto en el master no es `jass-trace`, `LICENSE_PRODUCT`.
+
 Cada cliente recibe un **serial firmado**. La aplicación solo guarda la llave **pública**, así que puede comprobar un
 serial pero nunca fabricarlo.
 
