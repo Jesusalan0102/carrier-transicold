@@ -42,7 +42,7 @@ logger = logging.getLogger(__name__)
 
 PREFIJO = "CTL1"        # formato v1 (keygen_licencias.py)
 # Llaves públicas de JASS Master por id de llave (son públicas: solo verifican, no firman).
-LLAVES_PUBLICAS = {"k1": "_SMCDnYu4UB3rh_QKRc-qhzlqxx0m4hw99zzMu7I71I"}
+LLAVES_PUBLICAS = {"k1": "jPkh1s9F-9JTxCFzzOJ3nnjQaT8FXnhT4c3AYQzwXhM"}
 BUILD = "jl2-v4"        # se muestra en los errores de llave para saber qué código corre en el servidor
 PREFIJO_V2 = "JL2"      # formato v2 (JASS Master): payload {"c","exp","iat","id","k","m","pl","pr","u","v":2}
 CACHE_TTL_SEG = 30
@@ -101,9 +101,6 @@ def _b64d(texto: str) -> bytes:
         raise LicenciaError("El serial tiene caracteres no válidos.")
 
 
-_RE_PAR_LLAVE = re.compile(r"^\s*([A-Za-z0-9_-]{1,32})\s*[:=]\s*(\S.*?)\s*$")
-
-
 def _leer_clave(raw: str) -> Ed25519PublicKey:
     """Acepta la llave pública en cualquiera de sus formas comunes: PEM, SPKI/DER en base64 (44 bytes),
     32 bytes crudos en base64/base64url o en hexadecimal. Entre comillas o con saltos de línea también sirve."""
@@ -131,9 +128,9 @@ def _clave_publica(kid: str = "") -> Ed25519PublicKey:
     raw, origen = "", ""
     if kid:
         for par in os.getenv("LICENSE_PUBLIC_KEYS", "").split(","):
-            m = _RE_PAR_LLAVE.match(par)           # acepta "k1=<llave>" y también "k1:<llave>" (como lo muestra el JASS Master)
-            if m and m.group(1) == kid:
-                raw, origen = m.group(2), "LICENSE_PUBLIC_KEYS"
+            nombre, _, valor = par.partition("=")
+            if nombre.strip() == kid and valor.strip():
+                raw, origen = valor.strip(), "LICENSE_PUBLIC_KEYS"
                 break
         if not raw and LLAVES_PUBLICAS.get(kid):
             raw, origen = LLAVES_PUBLICAS[kid], "incrustada"
